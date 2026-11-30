@@ -75,3 +75,15 @@
 }
 @media(max-width:340px) { .design-style-grid { grid-template-columns:1fr; } }
 :root[data-design-style]:not([data-design-style="klassisch"]) :is(.stat-card,.home-active-trip-card,.reise-budget-card,.reise-summary-card) { background:var(--style-surface);box-shadow:var(--style-shadow),inset 0 0 0 1px var(--style-edge); }
+
+/* Kategorien und Listen verwenden dieselbe Oberfläche wie die Startseite. */
+:root[data-design-style]:not([data-design-style="klassisch"]) :is(#kostenView,#versicherungenView,#einnahmenView,#geplanteAusgabenView,#sparenInvestierenView,#reisen,#land,#ausgabenArchivView,#globalArchivView).category-design-page :is(.item,.land-item),
+:root[data-design-style]:not([data-design-style="klassisch"]) .alltag-page .item {
+ background:var(--style-surface) !important;
+ box-shadow:var(--style-shadow),inset 0 0 0 1px var(--style-edge) !important;
+ color:var(--text);
+}
+:root[data-design-style]:not([data-design-style="klassisch"]) :is(#freshCostDialog,#categoryEditDialog,#categoryAddDialog) {
+ --fc-bg:var(--style-bg);--fc-card:var(--style-dialog);
+ background:var(--style-bg);background-image:var(--style-canvas);
+}
