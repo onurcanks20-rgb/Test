@@ -122,7 +122,7 @@
 /* Der aktive Statistikmodus behält seine Aktionsfarbe. */
 :root[data-design-style]:not([data-design-style="klassisch"]) #statistikView .stat-mode button[aria-pressed="true"] { background:var(--action-add);color:#fff; }
 /* Lesbare Eingabefelder, auch Datumsfelder und Dropdowns, im gewählten Farbschema. */
-:root[data-design-style]:not([data-design-style="klassisch"]) :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="hidden"]) {
+:root[data-design-style]:not([data-design-style="klassisch"]) :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not(.list-search) {
  background:var(--style-field) !important;color:var(--text) !important;-webkit-text-fill-color:var(--text) !important;
  border-color:var(--style-field-border) !important;color-scheme:var(--style-scheme) !important;
 }
@@ -160,4 +160,23 @@
 :root[data-design-style]:not([data-design-style="klassisch"]) button:is([style*="background:#3a3a3c"],[style*="background: #3a3a3c"],[style*="background:#242426"],[style*="background: #242426"],[style*="background:#2c2c2e"],[style*="background: #2c2c2e"]),
 :root[data-design-style]:not([data-design-style="klassisch"]) #globalArchivView .archive-filter-card button:not(#globalArchivDeleteOnce) {
  background:var(--style-field) !important;box-shadow:inset 0 0 0 1px var(--style-field-border);color:var(--text);
+}
+/* Suchfelder haben genau eine gemeinsame Fläche für Lupe und Text. */
+:root[data-design-style]:not([data-design-style="klassisch"]) .alltag-search input.list-search {
+ background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;
+ -webkit-appearance:none;appearance:none;
+}
+/* Verschachtelte Schnellformulare liegen direkt auf der Dialogfläche. */
+:root[data-design-style]:not([data-design-style="klassisch"]) .quick-booking-sheet .category-add-panel {
+ background:transparent !important;box-shadow:none !important;border:0 !important;border-radius:0;
+}
+:root[data-design-style]:not([data-design-style="klassisch"]) .quick-booking-sheet .add-sheet {
+ background:var(--style-dialog) !important;--quick-row:var(--style-field);--quick-muted:var(--style-muted);
+}
+:root[data-design-style]:not([data-design-style="klassisch"]) :is(.quick-amount-btn,.reminder-control) {
+ background:var(--style-field) !important;box-shadow:inset 0 0 0 1px var(--style-field-border);color:var(--text);
+}
+:root[data-design-style]:not([data-design-style="klassisch"]) .quick-category-btn { border-color:transparent; }
+:root[data-design-style]:not([data-design-style="klassisch"]) .quick-category-btn.selected {
+ border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary) !important;
 }
