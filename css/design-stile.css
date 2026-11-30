@@ -87,3 +87,77 @@
  --fc-bg:var(--style-bg);--fc-card:var(--style-dialog);
  background:var(--style-bg);background-image:var(--style-canvas);
 }
+
+/* Gemeinsame Felder und Nebenaktionen für alle drei neuen Stile. */
+:root[data-design-style]:not([data-design-style="klassisch"]) {
+ --style-field:rgba(163,184,215,.10);--style-field-border:rgba(212,226,248,.22);
+ --style-muted:#b2bac8;--style-scheme:dark;--secondary:var(--style-dialog);
+}
+:root[data-theme="light"][data-design-style]:not([data-design-style="klassisch"]) {
+ --style-field:rgba(255,255,255,.64);--style-field-border:rgba(76,99,130,.22);
+ --style-muted:#536071;--style-scheme:light;
+}
+:root[data-design-style="soft"] { --style-field:rgba(180,166,210,.10);--style-muted:#beb9cb; }
+:root[data-theme="light"][data-design-style="soft"] { --style-field:rgba(235,229,244,.7);--style-muted:#625b70; }
+:root[data-design-style]:not([data-design-style="klassisch"]) :is(.settings-subpage,.alltag-page,#settingsView,#statistikView) {
+ --settings-field:var(--style-field);--settings-surface:var(--style-dialog);--settings-border:var(--style-field-border);--settings-muted:var(--style-muted);--settings-scheme:var(--style-scheme);
+ --alltag-surface:var(--style-dialog);--alltag-row:var(--style-dialog);--alltag-muted:var(--style-muted);
+}
+:root[data-design-style]:not([data-design-style="klassisch"]) :is(.back-btn,.page-info-button,.alltag-overflow > summary,.topbar .icon-btn,.alltag-archive,.settings-secondary,.accent-reset-btn,.quick-fav-actions button,.merchant-rule-actions button,.warning-cat,.reise-form-cancel,.btn-cancel,.travel-mode-rate-refresh,.merchant-suggestion,.add-choice,.home-quick-favorite-footer button) {
+ background:var(--style-field) !important;box-shadow:inset 0 0 0 1px var(--style-field-border);color:var(--text);
+}
+:root[data-design-style]:not([data-design-style="klassisch"]) :is(.alltag-search,.empty-state,.alltag-menu,.app-update-notice,.undo-toast,.long-select-toolbar,.travel-mode-card) {
+ background:var(--style-surface) !important;box-shadow:var(--style-shadow),inset 0 0 0 1px var(--style-edge);color:var(--text);
+}
+:root[data-design-style]:not([data-design-style="klassisch"]) #settingsView .settings-menu-item,
+:root[data-design-style]:not([data-design-style="klassisch"]) .settings-subpage .settings-page-card,
+:root[data-design-style]:not([data-design-style="klassisch"]) #statistikView .stat-card {
+ background:var(--style-surface) !important;border-color:transparent;box-shadow:var(--style-shadow),inset 0 0 0 1px var(--style-edge) !important;
+}
+:root[data-design-style]:not([data-design-style="klassisch"]) #statistikView .stat-mode,
+:root[data-design-style]:not([data-design-style="klassisch"]) #statistikView :is(.stat-period,.stat-compare-head) button,
+:root[data-design-style]:not([data-design-style="klassisch"]) #statistikView .stat-groups {
+ background:var(--style-field);box-shadow:inset 0 0 0 1px var(--style-field-border);
+}
+/* Der aktive Statistikmodus behält seine Aktionsfarbe. */
+:root[data-design-style]:not([data-design-style="klassisch"]) #statistikView .stat-mode button[aria-pressed="true"] { background:var(--action-add);color:#fff; }
+/* Lesbare Eingabefelder, auch Datumsfelder und Dropdowns, im gewählten Farbschema. */
+:root[data-design-style]:not([data-design-style="klassisch"]) :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="hidden"]) {
+ background:var(--style-field) !important;color:var(--text) !important;-webkit-text-fill-color:var(--text) !important;
+ border-color:var(--style-field-border) !important;color-scheme:var(--style-scheme) !important;
+}
+:root[data-design-style]:not([data-design-style="klassisch"]) :is(input,textarea)::placeholder { color:var(--style-muted) !important;-webkit-text-fill-color:var(--style-muted) !important;opacity:1; }
+:root[data-design-style]:not([data-design-style="klassisch"]) .alltag-search .list-search { background:transparent !important;box-shadow:none;border:0 !important; }
+:root[data-design-style]:not([data-design-style="klassisch"]) select option { background:var(--style-dialog);color:var(--text); }
+/* Native Haken bleiben bedienbar, erhalten aber dieselbe dezente Grundfläche. */
+:root[data-design-style]:not([data-design-style="klassisch"]) input[type="checkbox"] {
+ appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;vertical-align:middle;
+ background:var(--style-field);border:1.5px solid var(--style-field-border);border-radius:6px;padding:0;min-width:20px;min-height:20px;flex-shrink:0;
+}
+:root[data-design-style]:not([data-design-style="klassisch"]) input[type="checkbox"]:checked { background:var(--action-switch);border-color:var(--action-switch); }
+:root[data-design-style]:not([data-design-style="klassisch"]) input[type="checkbox"]::after { content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg);visibility:hidden; }
+:root[data-design-style]:not([data-design-style="klassisch"]) input[type="checkbox"]:checked::after { visibility:visible; }
+:root[data-design-style]:not([data-design-style="klassisch"]) input[type="radio"] { color-scheme:var(--style-scheme); }
+:root[data-design-style]:not([data-design-style="klassisch"]) :is(input,select,textarea,button,summary):focus-visible { outline:2px solid var(--action-switch);outline-offset:2px; }
+/* Vollbildeditoren sind Seiten. Die darin montierten Formulare bekommen keine zusätzliche Karte. */
+:root[data-design-style]:not([data-design-style="klassisch"]) :is(#freshCostDialog,#categoryEditDialog,#categoryAddDialog) {
+ box-shadow:none !important;border:0 !important;
+}
+:root[data-design-style]:not([data-design-style="klassisch"]) #categoryAddDialog .category-add-panel {
+ background:transparent !important;box-shadow:none !important;border:0;border-radius:0;
+}
+:root[data-design-style]:not([data-design-style="klassisch"]) :is(#freshCostDialog,#categoryEditDialog) :is(.fc-summary,.fc-table) {
+ background:var(--style-surface);box-shadow:inset 0 0 0 1px var(--style-edge);
+}
+/* Dialoge und Aktionsmenüs verwenden eine solide Grundfläche für die Lesbarkeit. */
+:root[data-design-style]:not([data-design-style="klassisch"]) .alltag-menu { background:var(--style-dialog) !important; }
+:root[data-design-style]:not([data-design-style="klassisch"]) .alltag-menu .alltag-delete-action { background:transparent !important;color:var(--danger);box-shadow:none; }
+@media(forced-colors:active) {
+ :root[data-design-style]:not([data-design-style="klassisch"]) input[type="checkbox"] { appearance:auto;-webkit-appearance:checkbox; }
+ :root[data-design-style]:not([data-design-style="klassisch"]) input[type="checkbox"]::after { display:none; }
+}
+/* Ältere neutrale Buttons mit inline gesetzter Farbe und Archivaktionen. */
+:root[data-design-style]:not([data-design-style="klassisch"]) button:is([style*="background:#3a3a3c"],[style*="background: #3a3a3c"],[style*="background:#242426"],[style*="background: #242426"],[style*="background:#2c2c2e"],[style*="background: #2c2c2e"]),
+:root[data-design-style]:not([data-design-style="klassisch"]) #globalArchivView .archive-filter-card button:not(#globalArchivDeleteOnce) {
+ background:var(--style-field) !important;box-shadow:inset 0 0 0 1px var(--style-field-border);color:var(--text);
+}
