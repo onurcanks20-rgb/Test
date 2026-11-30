@@ -13,6 +13,7 @@
             document.documentElement.dataset.themeMode = mode;
             const style = saved?.Einstellungen?.designStil;
             document.documentElement.dataset.designStyle = ["klassisch", "glas", "liquid", "soft"].includes(style) ? style : "klassisch";
+            window.KostentrackerGlas.apply(document.documentElement,saved?.Einstellungen);
             const colors = saved?.Einstellungen?.aktionsfarben || {};
             const valid = value => typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
             if (valid(colors.hinzufuegen)) document.documentElement.style.setProperty("--action-add", colors.hinzufuegen);
