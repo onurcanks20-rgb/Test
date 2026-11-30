@@ -3407,3 +3407,6 @@ body.travel-mode .travel-mode-rate-refresh { width:44px;min-height:44px;padding:
 .alltag-page .alltag-menu .alltag-delete-action { min-width:0;white-space:normal; }
 .alltag-menu .alltag-delete-action > .alltag-icon { flex-shrink:0; }
 .alltag-menu .alltag-delete-action > span { min-width:0;white-space:normal;overflow-wrap:anywhere; }
+
+/* Einstellungen reservieren horizontale Bewegung für ihre eigene Zurückgeste. */
+:is(#settingsView,#settingsBudgetView,#settingsQuickAddView,#settingsWarningsView,#settingsDesignView,#settingsGesturesView,#settingsMerchantView,#settingsBackupView,#serverSettingsView) { touch-action:pan-y pinch-zoom; }
