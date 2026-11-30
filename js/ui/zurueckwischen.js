@@ -28,11 +28,11 @@ Kostentracker.module({
                 try { return Array.from(sheet.cssRules || []).map(rule => rule.cssText); }
                 catch (_) { return []; }
             });
-            style.textContent = (sheetRules.length ? sheetRules.join('\n') : [...document.querySelectorAll('style')].map(el => el.textContent).join('\n')).replace(/:root\[data-theme="(light|dark)"\]/g, ':host([data-theme="$1"])')
+            style.textContent = (sheetRules.length ? sheetRules.join('\n') : [...document.querySelectorAll('style')].map(el => el.textContent).join('\n')).replace(/:root((?:\[[^\]]+\]|:(?:is|not)\([^)]*\))+)/g, ':host($1)')
                 .replace(/:root/g, ':host').replace(/\bbody\b/g, '.edge-page-content').replace(/\bhtml\b/g, '.edge-page-content') + `
                 :host, :host * { pointer-events:none !important; }
                 :host { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",sans-serif; }
-                .edge-back-layer { position:absolute; inset:0; overflow:hidden; background:var(--bg); will-change:transform; contain:paint; }
+                .edge-back-layer { position:absolute; inset:0; overflow:hidden; background:var(--bg); background-image:var(--style-canvas,none); background-size:100% 100%; will-change:transform; contain:paint; }
                 .edge-page-content * { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; animation:none !important; transition:none !important; }
                 .edge-back-front { border-left:1px solid rgba(0,0,0,.08); box-sizing:border-box; }
                 .edge-page-content { position:absolute; left:0; width:100%; margin:0; box-sizing:border-box; }
@@ -93,7 +93,13 @@ Kostentracker.module({
 
             function syncPreviewTheme() {
                 overlay.dataset.theme = document.documentElement.dataset.theme;
-                const theme = getComputedStyle(document.documentElement);
+        overlay.dataset.designStyle = document.documentElement.dataset.designStyle || "klassisch";
+                // Remove variables from the previous style, including when returning to Klassisch.
+        for (let i = overlay.style.length - 1; i >= 0; i--) {
+            const key = overlay.style[i];
+            if (key.startsWith('--')) overlay.style.removeProperty(key);
+        }
+        const theme = getComputedStyle(document.documentElement);
                 for (let i = 0; i < theme.length; i++) {
                     const key = theme[i];
                     if (key.startsWith('--')) overlay.style.setProperty(key, theme.getPropertyValue(key));
@@ -344,7 +350,7 @@ Kostentracker.module({
                 if (mutations.some(m => m.target === document.documentElement || view?.contains(m.target))) invalidatePrepared();
             });
             observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','value','checked','selected']});
-            observer.observe(document.documentElement, {attributes:true,attributeFilter:['data-theme','style']});
+            observer.observe(document.documentElement, {attributes:true,attributeFilter:['data-theme','data-design-style','style']});
             document.addEventListener('kostentracker:travelModeChanged',() => {
                 cache.clear(); discardPrepared(); cleanup(); schedulePreparation();
             });
