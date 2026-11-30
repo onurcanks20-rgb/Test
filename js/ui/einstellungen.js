@@ -46,6 +46,59 @@ Kostentracker.module({
             applyDesignTheme();
         }
 
+        function getGlassAppearance() {
+            return window.KostentrackerGlas.normalize(context.repository.view.Einstellungen);
+        }
+
+        function renderGlassAppearance(updateInputs = true) {
+            const section = document.getElementById("glassAppearanceSettings");
+            if (section) section.hidden = !["glas", "liquid"].includes(getDesignStyle());
+            const hue = document.getElementById("glassHue");
+            const intensity = document.getElementById("glassIntensity");
+            const values = getGlassAppearance();
+            if (updateInputs) {
+                if (hue) hue.value = String(values.glasFarbton);
+                if (intensity) intensity.value = String(values.glasIntensitaet);
+            }
+            const current = window.KostentrackerGlas.normalize({glasFarbton:hue?.value ?? values.glasFarbton,glasIntensitaet:intensity?.value ?? values.glasIntensitaet});
+            const hueLabel = document.getElementById("glassHueValue");
+            const intensityLabel = document.getElementById("glassIntensityValue");
+            if (hueLabel) hueLabel.textContent = current.glasFarbton + "°";
+            if (intensityLabel) intensityLabel.textContent = current.glasIntensitaet + " %";
+        }
+
+        function previewGlassAppearance() {
+            window.KostentrackerGlas.apply(document.documentElement, {
+                glasFarbton:document.getElementById("glassHue")?.value,
+                glasIntensitaet:document.getElementById("glassIntensity")?.value
+            });
+            renderGlassAppearance(false);
+            const status = document.getElementById("glassAppearanceStatus");
+            if (status) status.textContent = "";
+        }
+
+        function saveGlassAppearance(values) {
+            const appearance = window.KostentrackerGlas.normalize(values || {
+                glasFarbton:document.getElementById("glassHue")?.value,
+                glasIntensitaet:document.getElementById("glassIntensity")?.value
+            });
+            context.repository.view.Einstellungen ??= {};
+            const settings = context.repository.view.Einstellungen;
+            const previous = {glasFarbton:settings.glasFarbton,glasIntensitaet:settings.glasIntensitaet};
+            Object.assign(settings,appearance);
+            const ok = dependencies.speichern() !== false;
+            if (!ok) Object.assign(settings,previous);
+            window.KostentrackerGlas.apply(document.documentElement,getGlassAppearance());
+            renderGlassAppearance();
+            const status = document.getElementById("glassAppearanceStatus");
+            if (status) status.textContent = ok ? "Gespeichert ✓" : "Farbe konnte nicht gespeichert werden. Bitte erneut versuchen.";
+            return ok;
+        }
+
+        function resetGlassAppearance() {
+            return saveGlassAppearance(window.KostentrackerGlas.defaults);
+        }
+
         function resolveDesignTheme(mode = getDesignMode()) {
             if (mode === "dunkel") return "dark";
             if (mode === "hell") return "light";
@@ -58,6 +111,7 @@ Kostentracker.module({
             document.documentElement.dataset.themeMode = mode;
             document.documentElement.dataset.theme = theme;
             document.documentElement.dataset.designStyle = getDesignStyle();
+            window.KostentrackerGlas.apply(document.documentElement,getGlassAppearance());
             const meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute("content", theme === "dark" ? "#000000" : "#f2f2f7");
             applyActionColors();
@@ -166,6 +220,7 @@ Kostentracker.module({
         }
 
         function renderDesignSettings() {
+            renderGlassAppearance();
             const mode = getDesignMode();
             applyActionColors();
             const colors = getActionColors();
@@ -243,7 +298,7 @@ Kostentracker.module({
   },
   "settingsDesignView": {
     "title": "Design",
-    "html": "<p>Wähle, ob der Kostentracker dunkel, hell oder automatisch passend zu deinem iPhone dargestellt wird.</p><p>Wähle unabhängig davon Klassisch, Glas, Liquid Glas oder Soft. Der Stil wird sofort gespeichert und gilt auch beim Wechsel zwischen Hell und Dunkel.</p><p>Oben kannst du alle Farben gleichzeitig setzen. Darunter lässt sich jede Aktion bei Bedarf einzeln anpassen.</p><p>„Alle Buttons, Schalter & Haken“ setzt Hinzufügen/Speichern, Bearbeiten, Verschieben sowie aktive Schalter und Auswahlhaken auf dieselbe Farbe. Darunter kannst du einzelne Farben wieder abweichend wählen. Erst mit „Farben speichern“ wird die Auswahl dauerhaft übernommen. Löschen bleibt bewusst rot.</p>"
+    "html": "<p>Wähle, ob der Kostentracker dunkel, hell oder automatisch passend zu deinem iPhone dargestellt wird.</p><p>Wähle unabhängig davon Klassisch, Glas, Liquid Glas oder Soft. Der Stil wird sofort gespeichert und gilt auch beim Wechsel zwischen Hell und Dunkel.</p><p>Bei Glas und Liquid Glas kannst du Farbton und Intensität frei einstellen. Die Vorschau folgt dem Regler direkt. Beim Loslassen wird gespeichert. Die Aktionsfarben bleiben unabhängig davon.</p><p>Oben kannst du alle Farben gleichzeitig setzen. Darunter lässt sich jede Aktion bei Bedarf einzeln anpassen.</p><p>„Alle Buttons, Schalter & Haken“ setzt Hinzufügen/Speichern, Bearbeiten, Verschieben sowie aktive Schalter und Auswahlhaken auf dieselbe Farbe. Darunter kannst du einzelne Farben wieder abweichend wählen. Erst mit „Farben speichern“ wird die Auswahl dauerhaft übernommen. Löschen bleibt bewusst rot.</p>"
   },
   "settingsBackupView": {
     "title": "Daten & Sicherung",
@@ -336,5 +391,5 @@ Kostentracker.module({
             }
         });
 
-return { openAccessibleDialog, closeAccessibleDialog, openPageInfo, closePageInfo, getDesignMode, getDesignStyle, setDesignStyle, resolveDesignTheme, applyDesignTheme, setDesignMode, normalizeActionColor, getActionColors, applyActionColors, setActionColorStatus, readActionColorInputs, previewCommonActionColor, previewActionColor, saveActionColorsFromInputs, saveCommonActionColor, saveActionColor, resetActionColors, renderDesignSettings, renderDesignMenuStatus, openSettingsBackup };
+return { openAccessibleDialog, closeAccessibleDialog, openPageInfo, closePageInfo, getDesignMode, getDesignStyle, setDesignStyle, getGlassAppearance, renderGlassAppearance, previewGlassAppearance, saveGlassAppearance, resetGlassAppearance, resolveDesignTheme, applyDesignTheme, setDesignMode, normalizeActionColor, getActionColors, applyActionColors, setActionColorStatus, readActionColorInputs, previewCommonActionColor, previewActionColor, saveActionColorsFromInputs, saveCommonActionColor, saveActionColor, resetActionColors, renderDesignSettings, renderDesignMenuStatus, openSettingsBackup };
 });
