@@ -349,20 +349,6 @@ Kostentracker.module({
             return {button, targetId, direction};
         }
 
-        // Refresh the hidden destination before taking the back-swipe preview.
-        function prepareBackSwipeTarget(id) {
-            if (id === "home") dependencies.renderHomeUebersicht();
-            else if (id === "uebersichtView") dependencies.renderUebersicht();
-            else if (id === "reisen") dependencies.renderLaender();
-            else if (id === "travelOverviewView") dependencies.renderTravelCountries();
-            else if (id === "statistikView") dependencies.renderStatistik?.();
-            else if (id === "settingsView") {
-                dependencies.renderDesignMenuStatus();
-                dependencies.renderGestureSettings();
-            } else return false;
-            return true;
-        }
-
         function prepareTabPreviewTarget(target) {
             if (target.id === "reisen") dependencies.renderLaender();
             else if (target.id === "statistikView") dependencies.renderStatistik?.();
@@ -403,8 +389,8 @@ Kostentracker.module({
             // Gestures that start there belong to the visible main tab too.
             if (event.target !== document.body && event.target !== document.documentElement && !page.contains(event.target)) return;
             const {clientX: x, clientY: y, identifier} = event.touches[0];
-            // Landing pages own their horizontal swipe, including the left edge.
-            if (x < 0 || x >= window.innerWidth - 1) return;
+            // Leave the screen edges to the browser and the existing back gesture.
+            if (x <= 28 || x >= window.innerWidth - 28) return;
             swipe = {page, x, y, identifier, horizontal: false};
         }, {passive: true});
 
@@ -457,5 +443,5 @@ Kostentracker.module({
             swipe = null;
         }, {passive: true});
 
-return { prepareBackSwipeTarget, prepareTabSwipeTargets, monatZuZahl, safeId, show, goHome, openUebersicht, openSparenInvestieren, openGeplanteAusgaben, openStatistik, openSettings, openSettingsBudget, openSettingsQuickAdd, openSettingsWarnings, openSettingsDesign, openReisen, openVersicherungen, openHaushalt, openFreizeit, openAusgabenArchiv, closeAusgabenArchiv, openEinnahmen, openKosten, hideAllViews, toggleKostenDetails, toggleFaelligDetails };
+return { prepareTabSwipeTargets, monatZuZahl, safeId, show, goHome, openUebersicht, openSparenInvestieren, openGeplanteAusgaben, openStatistik, openSettings, openSettingsBudget, openSettingsQuickAdd, openSettingsWarnings, openSettingsDesign, openReisen, openVersicherungen, openHaushalt, openFreizeit, openAusgabenArchiv, closeAusgabenArchiv, openEinnahmen, openKosten, hideAllViews, toggleKostenDetails, toggleFaelligDetails };
 });

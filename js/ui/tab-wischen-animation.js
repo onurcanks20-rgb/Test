@@ -34,11 +34,11 @@ Kostentracker.module({
             try { return Array.from(sheet.cssRules || []).map(rule => rule.cssText); }
             catch (_) { return []; }
         });
-        style.textContent = (sheetRules.length ? sheetRules.join('\n') : [...document.querySelectorAll('style')].map(el => el.textContent).join('\n')).replace(/:root((?:\[[^\]]+\]|:(?:is|not)\([^)]*\))+)/g, ':host($1)')
+        style.textContent = (sheetRules.length ? sheetRules.join('\n') : [...document.querySelectorAll('style')].map(el => el.textContent).join('\n')).replace(/:root\[data-theme="(light|dark)"\]/g, ':host([data-theme="$1"])')
             .replace(/:root/g, ':host').replace(/\bbody\b/g, '.tab-slide-content').replace(/\bhtml\b/g, '.tab-slide-content') + `
             :host, :host * { pointer-events:none !important; }
             :host { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",sans-serif; }
-            .tab-slide-layer { position:absolute; inset:0; overflow:hidden; background:var(--bg); background-image:var(--style-canvas,none); background-size:100% 100%; will-change:transform; contain:paint; }
+            .tab-slide-layer { position:absolute; inset:0; overflow:hidden; background:var(--bg); will-change:transform; contain:paint; }
             .tab-slide-content * { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; animation:none !important; transition:none !important; }
             .tab-slide-content { position:absolute; left:0; width:100%; margin:0; box-sizing:border-box; }
             `;
@@ -68,12 +68,6 @@ Kostentracker.module({
 
     function syncPreviewTheme() {
         overlay.dataset.theme = document.documentElement.dataset.theme;
-        overlay.dataset.designStyle = document.documentElement.dataset.designStyle || "klassisch";
-        // Remove variables from the previous style, including when returning to Klassisch.
-        for (let i = overlay.style.length - 1; i >= 0; i--) {
-            const key = overlay.style[i];
-            if (key.startsWith('--')) overlay.style.removeProperty(key);
-        }
         const theme = getComputedStyle(document.documentElement);
         for (let i = 0; i < theme.length; i++) {
             const key = theme[i];
@@ -271,7 +265,7 @@ Kostentracker.module({
         if (view) observer.observe(view, {subtree: true, childList: true, characterData: true,
             attributes: true, attributeFilter: ["class", "value", "checked", "selected"]});
     }
-    observer.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme", "data-design-style", "style"]});
+    observer.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme", "style"]});
     document.addEventListener("kostentracker:travelModeChanged", invalidateTabLayers);
     document.addEventListener("input", invalidateTabLayers, true);
     window.addEventListener("resize", () => {

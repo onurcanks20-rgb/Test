@@ -3401,12 +3401,3 @@ body.travel-mode .travel-mode-rate-refresh { width:44px;min-height:44px;padding:
 #statistikView .stat-compare-card .stat-row { min-height:34px;font-size:14px; }
 #statistikView .stat-compare-card .stat-row > span { color:var(--settings-muted); }
 #statistikView :is(button,select,summary,.stat-dot):focus-visible { outline:2px solid var(--primary);outline-offset:2px; }
-
-/* Überlaufmenüs bleiben in allen Designs innerhalb der Bildschirmbreite. */
-.alltag-overflow .alltag-menu { right:0;left:auto;width:280px;max-width:calc(100vw - 32px);box-sizing:border-box; }
-.alltag-page .alltag-menu .alltag-delete-action { min-width:0;white-space:normal; }
-.alltag-menu .alltag-delete-action > .alltag-icon { flex-shrink:0; }
-.alltag-menu .alltag-delete-action > span { min-width:0;white-space:normal;overflow-wrap:anywhere; }
-
-/* Einstellungen reservieren horizontale Bewegung für ihre eigene Zurückgeste. */
-:is(#settingsView,#settingsBudgetView,#settingsQuickAddView,#settingsWarningsView,#settingsDesignView,#settingsGesturesView,#settingsMerchantView,#settingsBackupView,#serverSettingsView) { touch-action:pan-y pinch-zoom; }
