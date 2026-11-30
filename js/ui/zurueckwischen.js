@@ -16,6 +16,8 @@ Kostentracker.module({
         (() => {
             const viewIds = ['home','travelOverviewView','reisen','land','haushaltView','freizeitView','ausgabenArchivView','globalArchivView','geplanteAusgabenView','sparenInvestierenView','einnahmenView','kostenView','versicherungenView','uebersichtView','statistikView','settingsView','settingsBudgetView','settingsQuickAddView','settingsWarningsView','settingsDesignView','settingsGesturesView','settingsMerchantView','settingsBackupView','serverSettingsView'];
             const cache = new Map();
+            const settingsIds = new Set(viewIds.filter(id => id.startsWith('settings') || id === 'serverSettingsView'));
+            const settingsPointers = typeof window.PointerEvent === 'function';
             const mainPages = new Set(['home','uebersichtView','statistikView','reisen','travelOverviewView']);
             const navPages = new Set(['home','uebersichtView','statistikView','reisen','travelOverviewView','land','haushaltView','freizeitView','ausgabenArchivView','globalArchivView','geplanteAusgabenView','sparenInvestierenView','einnahmenView','kostenView','versicherungenView']);
             const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -78,6 +80,9 @@ Kostentracker.module({
                 handoffFrame = 0;
                 clearTimeout(cleanupTimer);
                 frame = 0;
+                if (gesture?.captureTarget && gesture.pointerId != null) {
+                    try { gesture.captureTarget.releasePointerCapture(gesture.pointerId); } catch (_) {}
+                }
                 if (gesture?.front) gesture.front.remove();
                 if (gesture?.back) gesture.back.remove();
                 overlay.style.visibility = 'hidden';
@@ -277,18 +282,20 @@ Kostentracker.module({
                 cleanupTimer = setTimeout(complete, duration + 70);
             }
 
-            document.addEventListener('touchstart', event => {
+            function beginBackGesture(event) {
                 if (gesture?.settling) { event.stopImmediatePropagation(); return; }
                 cleanup();
                 if (event.touches.length !== 1) return;
                 const touch = event.touches[0];
-                if (touch.clientX > 24 || touch.clientX < 0) return;
-                if (document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')) return;
+                const view = activeView();
+                const settingsPage = settingsIds.has(view?.id);
+                const edgeStart = touch.clientX >= 0 && touch.clientX <= 24;
+                if (touch.clientX < 0 || (!edgeStart && !settingsPage)) return;
+                if (!settingsPage && document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')) return;
                 if (event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
                 if (document.querySelector('dialog[open]')) return;
                 if ([...document.querySelectorAll('.sheet-backdrop')].some(el => !el.classList.contains('hidden'))) return;
                 if (document.querySelector('.swipe-selection-mode')) return;
-                const view = activeView();
                 const button = view?.querySelector('.back-btn');
                 if (!button || mainPages.has(view.id)) return;
                 const targetId = destination(button);
@@ -328,13 +335,15 @@ Kostentracker.module({
                 }
                 gesture.sourceScroll = window.scrollY;
                 overlay.style.display = 'block';
-                overlay.style.visibility = 'visible';
-                overlay.style.opacity = '1';
-                // Reserve only the edge strip; entry swipes elsewhere are untouched.
-                event.stopImmediatePropagation();
-            }, {capture:true,passive:true});
+                overlay.style.visibility = 'hidden';
+                overlay.style.opacity = '0';
+                // On settings pages reserve an explicit edge gesture before WebKit
+                // claims it for browser history. Interior touches can still scroll/tap.
+                if (settingsPage && edgeStart && event.cancelable) event.preventDefault();
+                if (edgeStart) event.stopImmediatePropagation();
+            }
 
-            document.addEventListener('touchmove', event => {
+            function moveBackGesture(event) {
                 const g = gesture;
                 if (!g || g.settling) return;
                 if (event.touches.length !== 1) { settle(false); return; }
@@ -343,9 +352,14 @@ Kostentracker.module({
                 const dy = touch.clientY - g.startY;
                 if (!g.dragging) {
                     if (Math.max(Math.abs(dx),Math.abs(dy)) < 5) return;
-                    if (dx <= 0 || Math.abs(dy) >= dx * .8 || !event.cancelable) { cleanup(); return; }
+                    if (dx <= 0 || Math.abs(dy) >= dx * .8 || (!event.cancelable && g.pointerId == null)) { cleanup(); return; }
                     g.dragging = true;
+                    if (g.pointerId != null && !g.captureTarget) {
+                        try { g.view.setPointerCapture(g.pointerId); g.captureTarget = g.view; } catch (_) {}
+                    }
                     overlay.style.display = 'block';
+                    overlay.style.visibility = 'visible';
+                    overlay.style.opacity = '1';
                 }
                 event.preventDefault();
                 event.stopImmediatePropagation();
@@ -359,9 +373,9 @@ Kostentracker.module({
                 g.lastTime = now;
                 g.distance = Math.min(g.width,Math.max(0,dx));
                 if (!frame) frame = requestAnimationFrame(paint);
-            }, {capture:true,passive:false});
+            }
 
-            document.addEventListener('touchend', event => {
+            function endBackGesture(event) {
                 const g = gesture;
                 if (!g || g.settling) return;
                 if (!g.dragging) { cleanup(); return; }
@@ -371,8 +385,51 @@ Kostentracker.module({
                 if (touch) g.distance = Math.min(g.width,Math.max(0,touch.clientX-g.startX));
                 const quick = performance.now()-g.lastTime < 90 && g.velocity > .5;
                 settle(g.distance >= g.width*.32 || (g.distance >= 50 && quick));
+            }
+
+            // Pointer Events plus touch-action reserve horizontal movement on settings
+            // before WebKit starts panning. The touch path remains the fallback.
+            function pointerTouch(event) {
+                const touch = {clientX:event.clientX,clientY:event.clientY};
+                return {
+                    touches:[touch],changedTouches:[touch],target:event.target,cancelable:event.cancelable,
+                    preventDefault(){if(event.cancelable)event.preventDefault();},
+                    stopImmediatePropagation(){event.stopImmediatePropagation();}
+                };
+            }
+            if (settingsPointers) {
+                document.addEventListener('pointerdown', event => {
+                    if (event.pointerType === 'mouse' || event.isPrimary === false || !settingsIds.has(activeView()?.id)) return;
+                    beginBackGesture(pointerTouch(event));
+                    if (gesture && !gesture.settling) gesture.pointerId = event.pointerId;
+                }, {capture:true,passive:false});
+                document.addEventListener('pointermove', event => {
+                    if (gesture?.pointerId === event.pointerId) moveBackGesture(pointerTouch(event));
+                }, {capture:true,passive:false});
+                document.addEventListener('pointerup', event => {
+                    if (gesture?.pointerId === event.pointerId) endBackGesture(pointerTouch(event));
+                }, {capture:true,passive:false});
+                document.addEventListener('pointercancel', event => {
+                    if (gesture?.pointerId === event.pointerId && !gesture.settling) settle(false);
+                }, {capture:true,passive:true});
+            }
+            document.addEventListener('touchstart', event => {
+                if (settingsPointers && settingsIds.has(activeView()?.id)) {
+                    if (event.touches.length > 1) { if (gesture && !gesture.settling) settle(false); return; }
+                    if (gesture?.pointerId != null && event.touches[0]?.clientX <= 24 && event.cancelable) event.preventDefault();
+                    return;
+                }
+                beginBackGesture(event);
             }, {capture:true,passive:false});
-            document.addEventListener('touchcancel', () => { if (gesture && !gesture.settling) settle(false); }, {capture:true,passive:true});
+            document.addEventListener('touchmove', event => {
+                if (gesture?.pointerId == null) moveBackGesture(event);
+            }, {capture:true,passive:false});
+            document.addEventListener('touchend', event => {
+                if (gesture?.pointerId == null) endBackGesture(event);
+            }, {capture:true,passive:false});
+            document.addEventListener('touchcancel', () => {
+                if (gesture && gesture.pointerId == null && !gesture.settling) settle(false);
+            }, {capture:true,passive:true});
             document.addEventListener('click', event => {
                 if (event.isTrusted && performance.now() < suppressClickUntil) {
                     event.preventDefault();
