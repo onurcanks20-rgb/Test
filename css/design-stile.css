@@ -180,3 +180,73 @@
 :root[data-design-style]:not([data-design-style="klassisch"]) .quick-category-btn.selected {
  border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary) !important;
 }
+
+/* Frei wählbare Glastönung. Sättigung null ergibt neutrales Glas. */
+:root { --glass-h:215;--glass-h-secondary:187;--glass-s:40%;--glass-glow:.187; }
+:root[data-design-style="glas"] {
+ --style-bg:hsl(var(--glass-h) var(--glass-s) 8%);
+ --style-canvas:radial-gradient(ellipse at 0 0,hsl(var(--glass-h) var(--glass-s) 32% / var(--glass-glow)),transparent 68%),linear-gradient(hsl(var(--glass-h) var(--glass-s) 9%),hsl(var(--glass-h) var(--glass-s) 7%));
+ --style-surface:linear-gradient(135deg,rgba(255,255,255,.08),transparent 65%),hsl(var(--glass-h) var(--glass-s) 18% / .78);
+ --style-dialog:hsl(var(--glass-h) var(--glass-s) 14%);
+ --style-nav:hsl(var(--glass-h) var(--glass-s) 14% / .94);
+ --style-edge:hsl(var(--glass-h) var(--glass-s) 78% / .20);
+ --card:var(--style-dialog);
+}
+:root[data-design-style="liquid"] {
+ --style-bg:hsl(var(--glass-h) var(--glass-s) 8%);
+ --style-canvas:radial-gradient(ellipse at 95% 65%,hsl(var(--glass-h-secondary) var(--glass-s) 50% / var(--glass-glow)),transparent 58%),radial-gradient(ellipse at 0 0,hsl(var(--glass-h) var(--glass-s) 48% / var(--glass-glow)),transparent 62%),linear-gradient(hsl(var(--glass-h) var(--glass-s) 9%),hsl(var(--glass-h) var(--glass-s) 12%));
+ --style-surface:linear-gradient(125deg,rgba(255,255,255,.18),rgba(255,255,255,.025) 45%,hsl(var(--glass-h-secondary) var(--glass-s) 65% / .10)),hsl(var(--glass-h) var(--glass-s) 19% / .58);
+ --style-dialog:hsl(var(--glass-h) var(--glass-s) 15%);
+ --style-nav:linear-gradient(125deg,rgba(255,255,255,.12),transparent),hsl(var(--glass-h) var(--glass-s) 17% / .88);
+ --style-edge:hsl(var(--glass-h) var(--glass-s) 85% / .3);
+ --card:var(--style-dialog);
+}
+:root[data-theme="light"][data-design-style="glas"] {
+ --style-bg:hsl(var(--glass-h) var(--glass-s) 94%);
+ --style-canvas:radial-gradient(ellipse at 0 0,hsl(var(--glass-h) var(--glass-s) 60% / var(--glass-glow)),transparent 70%),linear-gradient(hsl(var(--glass-h) var(--glass-s) 94%),hsl(var(--glass-h) var(--glass-s) 97%));
+ --style-surface:linear-gradient(135deg,rgba(255,255,255,.32),rgba(255,255,255,.08) 65%),hsl(var(--glass-h) var(--glass-s) 89% / .56);
+ --style-dialog:hsl(var(--glass-h) var(--glass-s) 96%);
+ --style-nav:hsl(var(--glass-h) var(--glass-s) 96% / .88);
+ --style-edge:rgba(255,255,255,.85);
+ --style-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 4px 16px hsl(var(--glass-h) var(--glass-s) 30% / .08);
+}
+:root[data-theme="light"][data-design-style="liquid"] {
+ --style-bg:hsl(var(--glass-h) var(--glass-s) 94%);
+ --style-canvas:radial-gradient(ellipse at 95% 65%,hsl(var(--glass-h-secondary) var(--glass-s) 56% / var(--glass-glow)),transparent 62%),radial-gradient(ellipse at 0 0,hsl(var(--glass-h) var(--glass-s) 53% / var(--glass-glow)),transparent 63%),linear-gradient(hsl(var(--glass-h) var(--glass-s) 93%),hsl(var(--glass-h-secondary) var(--glass-s) 96%));
+ --style-surface:linear-gradient(125deg,rgba(255,255,255,.48),rgba(255,255,255,.06) 46%,hsl(var(--glass-h-secondary) var(--glass-s) 90% / .16)),hsl(var(--glass-h) var(--glass-s) 87% / .26);
+ --style-dialog:hsl(var(--glass-h) var(--glass-s) 95%);
+ --style-nav:linear-gradient(125deg,rgba(255,255,255,.6),rgba(255,255,255,.12)),hsl(var(--glass-h) var(--glass-s) 92% / .62);
+ --style-edge:rgba(255,255,255,.92);
+ --style-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.35),0 6px 20px hsl(var(--glass-h) var(--glass-s) 30% / .10);
+}
+:root[data-design-style]:is([data-design-style="glas"],[data-design-style="liquid"]) {
+ --style-field:hsl(var(--glass-h) var(--glass-s) 65% / .13);
+ --style-field-border:hsl(var(--glass-h) var(--glass-s) 80% / .25);
+}
+:root[data-theme="light"][data-design-style]:is([data-design-style="glas"],[data-design-style="liquid"]) {
+ --style-field:hsl(var(--glass-h) var(--glass-s) 88% / .44);
+ --style-field-border:hsl(var(--glass-h) var(--glass-s) 40% / .22);
+}
+/* Die Vorschau benutzt dieselben Oberflächen wie die App. */
+#glassAppearanceSettings[hidden] { display:none !important; }
+.glass-live-preview { padding:18px;border-radius:12px;background:var(--style-canvas);margin:14px 0; }
+.glass-live-preview > div { display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:12px;background:var(--style-surface);box-shadow:var(--style-shadow),inset 0 0 0 1px var(--style-edge); }
+.glass-live-preview span,.glass-live-preview small { font-size:12px;opacity:.78; }
+.glass-live-preview strong { font-size:28px;line-height:1.2; }
+#glassAppearanceSettings .glass-range-heading { display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:16px; }
+#glassAppearanceSettings .glass-range-heading label { margin:0;font-size:14px;color:var(--text); }
+.glass-range-heading output { font-size:13px;color:var(--settings-muted);font-variant-numeric:tabular-nums; }
+#glassAppearanceSettings input.glass-range { width:100%;height:44px;min-height:44px;margin:4px 0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent !important;appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:pan-y; }
+#glassAppearanceSettings .glass-range::-webkit-slider-runnable-track { height:10px;border-radius:8px;background:var(--glass-track);box-shadow:inset 0 0 0 1px rgba(128,128,128,.22); }
+#glassAppearanceSettings .glass-range::-moz-range-track { height:10px;border-radius:8px;background:var(--glass-track);box-shadow:inset 0 0 0 1px rgba(128,128,128,.22); }
+.glass-hue-range { --glass-track:linear-gradient(to right,#e65050,#e6e650,#50e650,#50e6e6,#5050e6,#e650e6,#e65050); }
+.glass-intensity-range { --glass-track:linear-gradient(to right,#9b9b9b,hsl(var(--glass-h) 72% 55%)); }
+#glassAppearanceSettings .glass-range::-webkit-slider-thumb { appearance:none;-webkit-appearance:none;width:26px;height:26px;margin-top:-8px;border-radius:50%;background:#fff;border:2px solid hsl(var(--glass-h) 50% 50%);box-shadow:0 2px 5px #0003; }
+#glassAppearanceSettings .glass-range::-moz-range-thumb { width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid hsl(var(--glass-h) 50% 50%);box-shadow:0 2px 5px #0003; }
+:root .preview-glas { background:linear-gradient(135deg,hsl(var(--glass-h) var(--glass-s) 30%),hsl(var(--glass-h) var(--glass-s) 12%)); }
+:root .preview-liquid { background:linear-gradient(135deg,hsl(var(--glass-h) var(--glass-s) 35%),hsl(var(--glass-h-secondary) var(--glass-s) 20%)); }
+:root[data-theme="light"] .preview-glas { background:linear-gradient(135deg,hsl(var(--glass-h) var(--glass-s) 84%),hsl(var(--glass-h) var(--glass-s) 95%)); }
+:root[data-theme="light"] .preview-liquid { background:linear-gradient(135deg,hsl(var(--glass-h) var(--glass-s) 80%),hsl(var(--glass-h-secondary) var(--glass-s) 90%)); }
+@media(prefers-reduced-transparency:reduce) {
+ :root[data-theme][data-design-style]:is([data-design-style="glas"],[data-design-style="liquid"]) { --style-surface:var(--style-dialog);--style-nav:var(--style-dialog);--style-blur:0px; }
+}
