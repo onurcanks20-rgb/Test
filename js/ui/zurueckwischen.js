@@ -1,8 +1,9 @@
 Kostentracker.module({
   "id": "js/ui/zurueckwischen.js",
-  "dependencies": ["isTravelMode", "travelModeRoute", "prepareBackCategoryPreview"],
+  "dependencies": ["isTravelMode", "travelModeRoute", "prepareBackCategoryPreview", "prepareSettingsBackPreview"],
   "session": [
     "kostentrackerRememberView",
+    "backSwipePreparedView",
     "state"
   ],
   "read": [],
@@ -21,7 +22,10 @@ Kostentracker.module({
             const settingsPage = view => view?.id === 'serverSettingsView' || view?.id?.startsWith('settings');
 
             function targetSnapshot(view, target, cached) {
-                // Keep the original settings animation and cached return view intact.
+                if (['home','settingsView'].includes(target.id) && settingsPage(view)) {
+                    dependencies.prepareSettingsBackPreview(target.id);
+                    return snapshot(target);
+                }
                 const refreshed = !settingsPage(view) && dependencies.prepareBackCategoryPreview?.(target.id);
                 return !refreshed && cached ? cached.node.cloneNode(true) : snapshot(target);
             }
@@ -137,13 +141,14 @@ Kostentracker.module({
                 if (!target || travelTabs.has(view.id)) return;
                 syncPreviewTheme();
                 const cached = cache.get(targetId);
-                const back = layer(targetSnapshot(view,target,cached), cached?.scroll || 0, false);
+                const back = layer(targetSnapshot(view,target,cached), cached?.scroll || 0, false, settingsPage(view) && target.id === 'home');
                 const sourceSnapshot = snapshot(view);
                 const front = layer(sourceSnapshot, window.scrollY, true);
-                warmed = {view,button,targetId,target,back,front,sourceSnapshot,width:window.innerWidth,shade:back.querySelector('.edge-back-shade')};
+                warmed = {view,button,targetId,target,back,front,sourceSnapshot,preparedDay:new Date().toDateString(),width:window.innerWidth,shade:back.querySelector('.edge-back-shade')};
                 front.style.transform = 'translate3d(0,0,0)';
                 back.style.transform = `translate3d(${-window.innerWidth*.22}px,0,0)`;
                 warmed.shade.style.opacity = '.22';
+                observer.takeRecords?.();
                 // Keep prepared layers attached and compositable before the first touch.
                 overlay.style.display = 'block';
                 overlay.style.visibility = 'hidden';
@@ -195,7 +200,7 @@ Kostentracker.module({
                 return target && dependencies.isTravelMode?.() ? dependencies.travelModeRoute(target) : target;
             }
 
-            function layer(node, scroll, front) {
+            function layer(node, scroll, front, includeHomeNav = false) {
                 const el = document.createElement('div');
                 el.className = 'edge-back-layer' + (front ? ' edge-back-front' : '');
                 const content = document.createElement('div');
@@ -204,6 +209,23 @@ Kostentracker.module({
                 content.style.top = -scroll + 'px';
                 content.appendChild(node);
                 el.appendChild(content);
+                if (includeHomeNav && !front && node.id === 'home') {
+                    const nav = document.getElementById('categoryBottomNav');
+                    if (nav) {
+                        const navCopy = nav.cloneNode(true);
+                        navCopy.classList.remove('hidden');
+                        navCopy.classList.add('edge-home-nav');
+                        navCopy.style.position = 'absolute';
+                        navCopy.style.zIndex = '2';
+                        navCopy.querySelectorAll('[data-main-tab]').forEach(button => {
+                            const active = button.dataset.mainTab === 'home';
+                            button.classList.toggle('active',active);
+                            if (active) button.setAttribute('aria-current','page');
+                            else button.removeAttribute('aria-current');
+                        });
+                        el.appendChild(navCopy);
+                    }
+                }
                 if (!front) {
                     const shade = document.createElement('div');
                     shade.className = 'edge-back-shade';
@@ -265,7 +287,10 @@ Kostentracker.module({
                     if (gesture !== g || g.navigating) return;
                     g.navigating = true;
                     // Render only once the slide is finished: DOM work must not interrupt it.
-                    g.button.click();
+                    const preparedTarget = !g.destinationChanged && ((settingsPage(g.view) && ['home','settingsView'].includes(g.targetId)) || (!settingsPage(g.view) && g.targetId === 'uebersichtView'));
+                    context.session.backSwipePreparedView = preparedTarget ? g.targetId : '';
+                    try { g.button.click(); }
+                    finally { context.session.backSwipePreparedView = ''; }
                     if (activeView()?.id === g.targetId) window.scrollTo(0, cache.get(g.targetId)?.scroll || 0);
                 };
                 g.front.addEventListener('transitionend', event => {
@@ -293,7 +318,7 @@ Kostentracker.module({
                 const target = document.getElementById(targetId);
                 if (!target) return;
                 cancelPreparation();
-                if (warmed && (warmed.view !== view || warmed.targetId !== targetId || warmed.width !== window.innerWidth)) discardPrepared();
+                if (warmed && (warmed.view !== view || warmed.targetId !== targetId || warmed.width !== window.innerWidth || warmed.preparedDay !== new Date().toDateString())) discardPrepared();
                 const prepared = warmed;
                 warmed = null;
                 gesture = {view,button,targetId,target,startX:touch.clientX,startY:touch.clientY,lastX:touch.clientX,lastTime:performance.now(),velocity:0,distance:0,width:window.innerWidth,dragging:false,settling:false};
@@ -305,7 +330,7 @@ Kostentracker.module({
                     // Fallback for an immediate swipe before the idle preparation ran.
                     syncPreviewTheme();
                     const cached = cache.get(targetId);
-                    gesture.back = layer(targetSnapshot(view,target,cached), cached?.scroll || 0, false);
+                    gesture.back = layer(targetSnapshot(view,target,cached), cached?.scroll || 0, false, settingsPage(view) && target.id === 'home');
                     gesture.sourceSnapshot = snapshot(view);
                     gesture.front = layer(gesture.sourceSnapshot,window.scrollY,true);
                     gesture.shade = gesture.back.querySelector('.edge-back-shade');
@@ -313,6 +338,7 @@ Kostentracker.module({
                     gesture.back.style.transform = `translate3d(${-gesture.width*.22}px,0,0)`;
                     gesture.shade.style.opacity = '.22';
                 }
+                observer.takeRecords?.();
                 retainNavigation(gesture);
                 gesture.sourceScroll = window.scrollY;
                 overlay.style.display = 'block';
@@ -369,7 +395,8 @@ Kostentracker.module({
             }, true);
             const observer = new MutationObserver(mutations => {
                 const view = activeView();
-                if (mutations.some(m => m.target === document.documentElement || view?.contains(m.target))) invalidatePrepared();
+                if (gesture && mutations.some(m => gesture.target?.contains(m.target))) gesture.destinationChanged = true;
+                if (mutations.some(m => m.target === document.documentElement || view?.contains(m.target) || warmed?.target?.contains(m.target))) invalidatePrepared();
             });
             observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','value','checked','selected']});
             observer.observe(document.documentElement, {attributes:true,attributeFilter:['data-theme','style']});

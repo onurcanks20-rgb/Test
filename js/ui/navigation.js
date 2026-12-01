@@ -39,6 +39,7 @@ Kostentracker.module({
   ],
   "session": [
     "kostentrackerRememberView",
+    "backSwipePreparedView",
     "offeneVersicherung",
     "state"
   ],
@@ -147,17 +148,32 @@ Kostentracker.module({
             }
         }
 
+        function prepareSettingsBackPreview(id) {
+            if (id === "home") {
+                dependencies.verarbeiteFaelligeGeplanteAusgaben();
+                dependencies.renderHomeUebersicht();
+            } else if (id === "settingsView") {
+                dependencies.renderDesignMenuStatus();
+                dependencies.renderGestureSettings();
+            } else return false;
+            return true;
+        }
+
         function goHome() {
-            dependencies.verarbeiteFaelligeGeplanteAusgaben();
+            // A back gesture already prepared the live home behind its preview.
+            // Ordinary navigation still processes and renders the page normally.
+            const prepared = context.session.backSwipePreparedView === "home";
+            if (!prepared) dependencies.verarbeiteFaelligeGeplanteAusgaben();
             show("home");
-            dependencies.renderHomeUebersicht();
+            if (!prepared) dependencies.renderHomeUebersicht();
         }
 
         function openUebersicht() {
             if (dependencies.isTravelMode?.()) { dependencies.openTravelOverview(); return; }
-            dependencies.verarbeiteFaelligeGeplanteAusgaben();
+            const prepared = context.session.backSwipePreparedView === "uebersichtView";
+            if (!prepared) dependencies.verarbeiteFaelligeGeplanteAusgaben();
             show("uebersichtView");
-            dependencies.renderUebersicht();
+            if (!prepared) dependencies.renderUebersicht();
         }
 
         function openSparenInvestieren(direktHinzufuegen = false) {
@@ -187,8 +203,10 @@ Kostentracker.module({
 
         function openSettings() {
             show("settingsView");
-            dependencies.renderDesignMenuStatus();
-            dependencies.renderGestureSettings();
+            if (context.session.backSwipePreparedView !== "settingsView") {
+                dependencies.renderDesignMenuStatus();
+                dependencies.renderGestureSettings();
+            }
         }
 
         function openSettingsBudget() {
@@ -351,7 +369,7 @@ Kostentracker.module({
 
         // Prepare category destinations offscreen so their preview is current.
         function prepareBackCategoryPreview(id) {
-            if (id === "uebersichtView") dependencies.renderUebersicht();
+            if (id === "uebersichtView") { dependencies.verarbeiteFaelligeGeplanteAusgaben(); dependencies.renderUebersicht(); }
             else if (id === "reisen") dependencies.renderLaender();
             else if (id === "travelOverviewView") dependencies.renderTravelCountries();
             else return false;
@@ -455,5 +473,5 @@ Kostentracker.module({
             swipe = null;
         }, {passive: true});
 
-return { prepareBackCategoryPreview, prepareTabSwipeTargets, monatZuZahl, safeId, show, goHome, openUebersicht, openSparenInvestieren, openGeplanteAusgaben, openStatistik, openSettings, openSettingsBudget, openSettingsQuickAdd, openSettingsWarnings, openSettingsDesign, openReisen, openVersicherungen, openHaushalt, openFreizeit, openAusgabenArchiv, closeAusgabenArchiv, openEinnahmen, openKosten, hideAllViews, toggleKostenDetails, toggleFaelligDetails };
+return { prepareSettingsBackPreview, prepareBackCategoryPreview, prepareTabSwipeTargets, monatZuZahl, safeId, show, goHome, openUebersicht, openSparenInvestieren, openGeplanteAusgaben, openStatistik, openSettings, openSettingsBudget, openSettingsQuickAdd, openSettingsWarnings, openSettingsDesign, openReisen, openVersicherungen, openHaushalt, openFreizeit, openAusgabenArchiv, closeAusgabenArchiv, openEinnahmen, openKosten, hideAllViews, toggleKostenDetails, toggleFaelligDetails };
 });
