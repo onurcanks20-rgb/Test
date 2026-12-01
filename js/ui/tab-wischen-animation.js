@@ -250,6 +250,32 @@ Kostentracker.module({
         slide.timer = setTimeout(complete, duration + 50);
     }
 
+    // A new touch during the release animation must not wait for it and must
+    // not cut it off: continue from the current on-screen position and finish
+    // within a short, fixed time. The new gesture starts right afterwards.
+    const HURRY_MS = 100;
+    function screenX(el) {
+        const transform = getComputedStyle(el).transform;
+        return transform && transform !== "none" ? new DOMMatrixReadOnly(transform).m41 : 0;
+    }
+    function hurryTabSlide(slide) {
+        if (!slide?.finishing || slide.navigating || slide.hurried || !slide.complete) return;
+        slide.hurried = true;
+        const currentX = screenX(slide.current);
+        const nextX = screenX(slide.next);
+        const remaining = Math.abs(slide.distance * slide.direction - currentX);
+        if (remaining < 1) { slide.complete(); return; }
+        slide.current.style.transition = slide.next.style.transition = "none";
+        slide.current.style.transform = `translate3d(${currentX}px,0,0)`;
+        slide.next.style.transform = `translate3d(${nextX}px,0,0)`;
+        slide.current.getBoundingClientRect();
+        slide.current.style.transition = slide.next.style.transition = `transform ${HURRY_MS}ms cubic-bezier(.2,.5,.3,1)`;
+        paintTabSlide(slide);
+        clearTimeout(slide.timer);
+        slide.timer = setTimeout(slide.complete, HURRY_MS + 40);
+    }
+    const isTabSlideBusy = () => !!tabSlide?.finishing;
+
     function invalidateTabLayers() {
         warmedTabs = null;
         schedulePreparation();
@@ -259,14 +285,27 @@ Kostentracker.module({
         if (tabSlide && !tabSlide.navigating) clearTabSlide();
         invalidateTabLayers();
     });
-    // Settle any previous tab slide before a new touch. Leave all touch
-    // handling, including edge swipes, to the original event listeners.
+    // A touch during the release animation finishes it quickly instead of
+    // jumping. A tap that starts then belongs to the leaving page, so its
+    // click is dropped; touches after the animation are not affected.
+    let blockClickUntil = 0;
     document.addEventListener("touchstart", () => {
         touching = true;
         cancelPreparation();
-        tabSlide?.complete?.();
+        if (tabSlide?.finishing) {
+            blockClickUntil = performance.now() + 700;
+            hurryTabSlide(tabSlide);
+            return;
+        }
+        blockClickUntil = 0;
         clearTabSlide();
     }, {capture: true, passive: true});
+    document.addEventListener("click", event => {
+        if (!event.isTrusted || performance.now() >= blockClickUntil) return;
+        blockClickUntil = 0;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }, true);
     function endTouch(event) {
         touching = event.touches.length > 0;
         schedulePreparation();
@@ -303,5 +342,5 @@ Kostentracker.module({
     });
 
     schedulePreparation();
-    return {beginTabSlide, moveTabSlide, finishTabSlide};
+    return {beginTabSlide, moveTabSlide, finishTabSlide, isTabSlideBusy};
 });

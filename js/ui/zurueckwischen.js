@@ -264,10 +264,14 @@ Kostentracker.module({
                 g.front.style.transition = `transform ${duration}ms ${easing}`;
                 g.back.style.transition = g.front.style.transition;
                 g.shade.style.transition = `opacity ${duration}ms ${easing}`;
-                g.front.style.transform = `translate3d(${commit ? g.width : 0}px,0,0)`;
-                g.back.style.transform = `translate3d(${commit ? 0 : -g.width*.22}px,0,0)`;
-                g.shade.style.opacity = commit ? '0' : '.22';
-                suppressClickUntil = performance.now() + duration + 180;
+                g.finalFront = `translate3d(${commit ? g.width : 0}px,0,0)`;
+                g.finalBack = `translate3d(${commit ? 0 : -g.width*.22}px,0,0)`;
+                g.finalShade = commit ? '0' : '.22';
+                g.front.style.transform = g.finalFront;
+                g.back.style.transform = g.finalBack;
+                g.shade.style.opacity = g.finalShade;
+                // Only during the animation itself; the release touchend is already prevented.
+                suppressClickUntil = performance.now() + duration;
                 const complete = () => {
                     if (gesture !== g || g.completed) return;
                     g.completed = true;
@@ -278,11 +282,12 @@ Kostentracker.module({
                         // rendered frame has passed. Avoid a flash at the handoff.
                         handoffFrame = requestAnimationFrame(() => {
                             handoffFrame = requestAnimationFrame(() => {
-                                if (gesture === g) cleanup();
+                                if (gesture === g) { cleanup(); resumePending(); }
                             });
                         });
-                    } else cleanup();
+                    } else { cleanup(); resumePending(); }
                 };
+                g.complete = complete;
                 const navigate = () => {
                     if (gesture !== g || g.navigating) return;
                     g.navigating = true;
@@ -300,28 +305,91 @@ Kostentracker.module({
                 cleanupTimer = setTimeout(complete, duration + 70);
             }
 
+            // A touch during the release animation is not blocked: the animation
+            // continues from its current on-screen position and finishes within
+            // HURRY_MS, then an edge swipe begun by that touch starts at once.
+            const HURRY_MS = 100;
+            let pending = null;
+            let blockPendingClick = false;
+            function screenX(el) {
+                const transform = getComputedStyle(el).transform;
+                return transform && transform !== 'none' ? new DOMMatrixReadOnly(transform).m41 : 0;
+            }
+            function hurry(g) {
+                if (!g?.settling || g.hurried || g.completed || !g.complete) return;
+                g.hurried = true;
+                const frontX = screenX(g.front);
+                const backX = screenX(g.back);
+                const shade = getComputedStyle(g.shade).opacity;
+                if (Math.abs(frontX - new DOMMatrixReadOnly(g.finalFront).m41) < 1) { g.complete(); return; }
+                g.front.style.transition = g.back.style.transition = g.shade.style.transition = 'none';
+                g.front.style.transform = `translate3d(${frontX}px,0,0)`;
+                g.back.style.transform = `translate3d(${backX}px,0,0)`;
+                g.shade.style.opacity = shade;
+                g.front.getBoundingClientRect();
+                const easing = `${HURRY_MS}ms cubic-bezier(.2,.5,.3,1)`;
+                g.front.style.transition = g.back.style.transition = `transform ${easing}`;
+                g.shade.style.transition = `opacity ${easing}`;
+                g.front.style.transform = g.finalFront;
+                g.back.style.transform = g.finalBack;
+                g.shade.style.opacity = g.finalShade;
+                suppressClickUntil = performance.now() + HURRY_MS;
+                clearTimeout(cleanupTimer);
+                cleanupTimer = setTimeout(g.complete, HURRY_MS + 40);
+            }
+            function resumePending() {
+                const p = pending;
+                pending = null;
+                if (!p || !begin(p.x, p.y, p.target, p.time)) return;
+                Object.assign(gesture, {lastX:p.lastX, lastTime:p.lastTime, velocity:p.velocity, resumed:true});
+                if (!p.released) return;
+                // The finger already lifted while the previous animation finished:
+                // play the swipe from the start position with its original decision.
+                gesture.dragging = true;
+                gesture.slop = 0;
+                gesture.distance = 0;
+                gesture.raw = p.raw;
+                settle(p.commit);
+            }
+
             document.addEventListener('touchstart', event => {
-                if (gesture?.settling) { event.stopImmediatePropagation(); return; }
+                if (gesture?.settling) {
+                    // Keep other handlers off this touch; it starts on the leaving page.
+                    event.stopImmediatePropagation();
+                    blockPendingClick = true;
+                    const touch = event.touches.length === 1 ? event.touches[0] : null;
+                    const now = performance.now();
+                    pending = touch ? {id:touch.identifier,x:touch.clientX,y:touch.clientY,time:now,target:event.target,lastX:touch.clientX,lastTime:now,velocity:0} : null;
+                    hurry(gesture);
+                    return;
+                }
+                pending = null;
+                blockPendingClick = false;
                 cleanup();
                 if (event.touches.length !== 1) return;
                 const touch = event.touches[0];
-                if (touch.clientX > 24 || touch.clientX < 0) return;
-                if (document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')) return;
-                if (event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
-                if (document.querySelector('dialog[open]')) return;
-                if ([...document.querySelectorAll('.sheet-backdrop')].some(el => !el.classList.contains('hidden'))) return;
-                if (document.querySelector('.swipe-selection-mode')) return;
+                // Reserve only the edge strip; entry swipes elsewhere are untouched.
+                if (begin(touch.clientX, touch.clientY, event.target, performance.now())) event.stopImmediatePropagation();
+            }, {capture:true,passive:true});
+
+            function begin(x, y, eventTarget, time) {
+                if (x > 24 || x < 0) return false;
+                if (document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')) return false;
+                if (eventTarget?.closest?.('input,textarea,select,[contenteditable="true"]')) return false;
+                if (document.querySelector('dialog[open]')) return false;
+                if ([...document.querySelectorAll('.sheet-backdrop')].some(el => !el.classList.contains('hidden'))) return false;
+                if (document.querySelector('.swipe-selection-mode')) return false;
                 const view = activeView();
                 const button = view?.querySelector('.back-btn');
-                if (!button || travelTabs.has(view.id)) return;
+                if (!button || travelTabs.has(view.id)) return false;
                 const targetId = destination(button);
                 const target = document.getElementById(targetId);
-                if (!target) return;
+                if (!target) return false;
                 cancelPreparation();
                 if (warmed && (warmed.view !== view || warmed.targetId !== targetId || warmed.width !== window.innerWidth || warmed.preparedDay !== new Date().toDateString())) discardPrepared();
                 const prepared = warmed;
                 warmed = null;
-                gesture = {view,button,targetId,target,startX:touch.clientX,startY:touch.clientY,lastX:touch.clientX,lastTime:performance.now(),velocity:0,distance:0,width:window.innerWidth,dragging:false,settling:false};
+                gesture = {view,button,targetId,target,startX:x,startY:y,lastX:x,lastTime:time,velocity:0,distance:0,width:window.innerWidth,dragging:false,settling:false};
                 if (prepared) {
                     Object.assign(gesture,prepared);
                     // Scrolling does not require copying the page again.
@@ -344,11 +412,25 @@ Kostentracker.module({
                 overlay.style.display = 'block';
                 overlay.style.visibility = 'visible';
                 overlay.style.opacity = '1';
-                // Reserve only the edge strip; entry swipes elsewhere are untouched.
-                event.stopImmediatePropagation();
-            }, {capture:true,passive:true});
+                return true;
+            }
 
             document.addEventListener('touchmove', event => {
+                if (pending && !pending.released && event.touches.length === 1 && event.touches[0].identifier === pending.id) {
+                    // Waiting for the previous animation: keep a horizontal edge
+                    // swipe cancelable so it can take over as soon as it ends.
+                    const dx = event.touches[0].clientX - pending.x;
+                    const now = performance.now();
+                    const dt = Math.max(1, now - pending.lastTime);
+                    pending.velocity += ((event.touches[0].clientX - pending.lastX) / dt - pending.velocity) * (1 - Math.exp(-dt / 24));
+                    pending.lastX = event.touches[0].clientX;
+                    pending.lastTime = now;
+                    if (pending.x <= 24 && dx > 0 && Math.abs(event.touches[0].clientY - pending.y) < dx * .8 && event.cancelable) {
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+                    }
+                    if (gesture?.settling) return;
+                }
                 const g = gesture;
                 if (!g || g.settling) return;
                 if (event.touches.length !== 1) { settle(false); return; }
@@ -380,12 +462,38 @@ Kostentracker.module({
             }, {capture:true,passive:false});
 
             document.addEventListener('touchend', event => {
+                const ended = pending && !pending.released && [...event.changedTouches].find(t => t.identifier === pending.id);
+                if (ended) {
+                    if (gesture?.settling) {
+                        // Released before the previous animation ended: keep the swipe
+                        // and decide it now with the same rules as a normal release.
+                        const dx = ended.clientX - pending.x;
+                        const width = window.innerWidth;
+                        const recent = performance.now() - pending.lastTime < 90;
+                        pending.raw = Math.min(width, Math.max(0, dx));
+                        pending.released = true;
+                        pending.commit = Math.abs(ended.clientY - pending.y) < dx * .8 &&
+                            ((pending.raw >= width * .32 && !(recent && pending.velocity < -.3)) ||
+                             (pending.raw >= 50 && recent && pending.velocity > .5));
+                        if (!pending.commit) pending = null;
+                        else { event.preventDefault(); event.stopImmediatePropagation(); }
+                        return;
+                    }
+                    pending = null;
+                }
                 const g = gesture;
                 if (!g || g.settling) return;
-                if (!g.dragging) { cleanup(); return; }
+                const touch = event.changedTouches?.[0];
+                if (!g.dragging) {
+                    // A gesture resumed after the previous animation may see its
+                    // release before any further move: judge it from the release point.
+                    const dx = touch ? touch.clientX - g.startX : 0;
+                    if (!g.resumed || dx < 5 || Math.abs(touch.clientY - g.startY) >= dx * .8) { cleanup(); return; }
+                    g.dragging = true;
+                    g.slop = dx;
+                }
                 event.preventDefault();
                 event.stopImmediatePropagation();
-                const touch = event.changedTouches?.[0];
                 if (touch) {
                     g.raw = Math.min(g.width,Math.max(0,touch.clientX-g.startX));
                     g.distance = Math.max(0,g.raw-g.slop);
@@ -395,9 +503,12 @@ Kostentracker.module({
                 const flickBack = performance.now()-g.lastTime < 90 && g.velocity < -.3;
                 settle((g.raw >= g.width*.32 && !flickBack) || (g.raw >= 50 && quick));
             }, {capture:true,passive:false});
-            document.addEventListener('touchcancel', () => { if (gesture && !gesture.settling) settle(false); }, {capture:true,passive:true});
+            document.addEventListener('touchcancel', () => { pending = null; if (gesture && !gesture.settling) settle(false); }, {capture:true,passive:true});
             document.addEventListener('click', event => {
-                if (event.isTrusted && performance.now() < suppressClickUntil) {
+                // A tap that began during the animation belongs to the leaving page.
+                const pendingTap = blockPendingClick;
+                blockPendingClick = false;
+                if (event.isTrusted && (pendingTap || performance.now() < suppressClickUntil)) {
                     event.preventDefault();
                     event.stopImmediatePropagation();
                 }

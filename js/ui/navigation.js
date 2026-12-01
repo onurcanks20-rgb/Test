@@ -3,7 +3,7 @@ Kostentracker.module({
   "dependencies": [
     "applyLetzteAlltagsKategorie",
     "travelModeRoute", "isTravelMode", "openTravelOverview", "refreshTravelMode",
-    "travelModeTrips", "renderTravelCountries", "beginTabSlide", "moveTabSlide", "finishTabSlide",
+    "travelModeTrips", "renderTravelCountries", "beginTabSlide", "moveTabSlide", "finishTabSlide", "isTabSlideBusy",
     "closeAddSheet",
     "closeCategoryAddPanels",
     "toggleCategoryAdd",
@@ -404,6 +404,38 @@ Kostentracker.module({
             return dependencies.beginTabSlide?.(page, target, direction, () => prepareTabPreviewTarget(target), startTime) === true;
         }
 
+        // A swipe released while the previous slide was still finishing (about
+        // 0.1 s) is not lost: decide it now, play it once that slide has ended.
+        function queueTabSwipe(start, event) {
+            const touch = event.changedTouches[0];
+            if (event.changedTouches.length !== 1 || touch.identifier !== start.identifier) return;
+            const dx = touch.clientX - start.x;
+            const distance = Math.abs(dx);
+            const elapsed = Math.max(1, performance.now() - start.time);
+            if (distance < Math.abs(touch.clientY - start.y) * 1.5) return;
+            if (!(distance >= 64 || (distance >= 20 && distance / elapsed > .45))) return;
+            if (event.cancelable) event.preventDefault();
+            let frames = 0;
+            const run = () => {
+                if (swipe) return; // a newer touch has taken over
+                if (dependencies.isTabSlideBusy?.()) {
+                    if (++frames < 40) requestAnimationFrame(run);
+                    return;
+                }
+                const page = Object.keys(tabSwipePages).map(id => document.getElementById(id))
+                    .find(view => view && !view.classList.contains("hidden"));
+                if (!page || document.querySelector(tabSwipeBlocked)) return;
+                const destination = tabSwipeDestination(page, Math.sign(dx));
+                if (!destination) return;
+                if (startTabPreview(page, destination, start.time)) {
+                    // First move only sets the start: the page animates from 0, no jump.
+                    dependencies.moveTabSlide?.(dx);
+                    dependencies.finishTabSlide?.(() => destination.button.click());
+                } else destination.button.click();
+            };
+            requestAnimationFrame(run);
+        }
+
         document.addEventListener("touchstart", event => {
             if (swipe?.animated) dependencies.finishTabSlide?.();
             swipe = null;
@@ -439,6 +471,13 @@ Kostentracker.module({
             if (!swipe.horizontal) {
                 if (Math.max(dx, dy) < 12) return;
                 if (dx < dy * 1.5) { swipe = null; return; }
+                // The previous slide is still finishing (at most ~0.1 s): keep this
+                // gesture alive and recognise it as soon as the new page is shown.
+                if (dependencies.isTabSlideBusy?.()) { swipe.waiting = true; event.preventDefault(); return; }
+                const page = Object.keys(tabSwipePages).map(id => document.getElementById(id))
+                    .find(view => view && !view.classList.contains("hidden"));
+                if (!page || document.querySelector(tabSwipeBlocked)) { swipe = null; return; }
+                swipe.page = page;
                 const destination = tabSwipeDestination(swipe.page, Math.sign(horizontalDistance));
                 if (!destination) { swipe = null; return; }
                 swipe.destination = destination;
@@ -454,6 +493,7 @@ Kostentracker.module({
         document.addEventListener("touchend", event => {
             const start = swipe;
             swipe = null;
+            if (start?.waiting && !start.horizontal) { queueTabSwipe(start, event); return; }
             if (!start?.horizontal) return;
             const touch = event.changedTouches[0];
             const valid = event.changedTouches.length === 1 && touch.identifier === start.identifier &&
