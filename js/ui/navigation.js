@@ -349,6 +349,15 @@ Kostentracker.module({
             return {button, targetId, direction};
         }
 
+        // Prepare category destinations offscreen so their preview is current.
+        function prepareBackCategoryPreview(id) {
+            if (id === "uebersichtView") dependencies.renderUebersicht();
+            else if (id === "reisen") dependencies.renderLaender();
+            else if (id === "travelOverviewView") dependencies.renderTravelCountries();
+            else return false;
+            return true;
+        }
+
         function prepareTabPreviewTarget(target) {
             if (target.id === "reisen") dependencies.renderLaender();
             else if (target.id === "statistikView") dependencies.renderStatistik?.();
@@ -390,9 +399,12 @@ Kostentracker.module({
             if (event.target !== document.body && event.target !== document.documentElement && !page.contains(event.target)) return;
             const {clientX: x, clientY: y, identifier} = event.touches[0];
             // Leave the screen edges to the browser and the existing back gesture.
-            if (x <= 28 || x >= window.innerWidth - 28) return;
+            if ((x <= 28 && !["reisen", "travelOverviewView"].includes(page.id)) || x < 0 || x >= window.innerWidth - 28) return;
             swipe = {page, x, y, identifier, horizontal: false};
-        }, {passive: true});
+            if (x <= 28 && ["reisen", "travelOverviewView"].includes(page.id) && event.cancelable) {
+                event.preventDefault();
+            }
+        }, {passive: false});
 
         document.addEventListener("touchmove", event => {
             if (!swipe) return;
@@ -443,5 +455,5 @@ Kostentracker.module({
             swipe = null;
         }, {passive: true});
 
-return { prepareTabSwipeTargets, monatZuZahl, safeId, show, goHome, openUebersicht, openSparenInvestieren, openGeplanteAusgaben, openStatistik, openSettings, openSettingsBudget, openSettingsQuickAdd, openSettingsWarnings, openSettingsDesign, openReisen, openVersicherungen, openHaushalt, openFreizeit, openAusgabenArchiv, closeAusgabenArchiv, openEinnahmen, openKosten, hideAllViews, toggleKostenDetails, toggleFaelligDetails };
+return { prepareBackCategoryPreview, prepareTabSwipeTargets, monatZuZahl, safeId, show, goHome, openUebersicht, openSparenInvestieren, openGeplanteAusgaben, openStatistik, openSettings, openSettingsBudget, openSettingsQuickAdd, openSettingsWarnings, openSettingsDesign, openReisen, openVersicherungen, openHaushalt, openFreizeit, openAusgabenArchiv, closeAusgabenArchiv, openEinnahmen, openKosten, hideAllViews, toggleKostenDetails, toggleFaelligDetails };
 });

@@ -1,6 +1,6 @@
 Kostentracker.module({
   "id": "js/ui/zurueckwischen.js",
-  "dependencies": ["isTravelMode", "travelModeRoute"],
+  "dependencies": ["isTravelMode", "travelModeRoute", "prepareBackCategoryPreview"],
   "session": [
     "kostentrackerRememberView",
     "state"
@@ -14,8 +14,29 @@ Kostentracker.module({
         // Interactive edge navigation. Visual copies live in a shadow root so
         // duplicate form IDs never affect the app's renderers or saved inputs.
         (() => {
-            const viewIds = ['home','travelOverviewView','reisen','land','haushaltView','freizeitView','ausgabenArchivView','globalArchivView','geplanteAusgabenView','sparenInvestierenView','einnahmenView','kostenView','versicherungenView','uebersichtView','statistikView','settingsView','settingsBudgetView','settingsQuickAddView','settingsWarningsView','settingsDesignView','settingsGesturesView','settingsMerchantView','settingsBackupView'];
+            const viewIds = ['home','travelOverviewView','reisen','land','haushaltView','freizeitView','ausgabenArchivView','globalArchivView','geplanteAusgabenView','sparenInvestierenView','einnahmenView','kostenView','versicherungenView','uebersichtView','statistikView','settingsView','settingsBudgetView','settingsQuickAddView','settingsWarningsView','settingsDesignView','settingsGesturesView','settingsMerchantView','settingsBackupView','serverSettingsView'];
             const cache = new Map();
+            const travelTabs = new Set(['reisen','travelOverviewView']);
+            const navPages = new Set(['home','uebersichtView','statistikView','reisen','travelOverviewView','land','haushaltView','freizeitView','ausgabenArchivView','globalArchivView','geplanteAusgabenView','sparenInvestierenView','einnahmenView','kostenView','versicherungenView']);
+            const settingsPage = view => view?.id === 'serverSettingsView' || view?.id?.startsWith('settings');
+
+            function targetSnapshot(view, target, cached) {
+                // Keep the original settings animation and cached return view intact.
+                const refreshed = !settingsPage(view) && dependencies.prepareBackCategoryPreview?.(target.id);
+                return !refreshed && cached ? cached.node.cloneNode(true) : snapshot(target);
+            }
+
+            function retainNavigation(g) {
+                // Only category-to-category navigation shares a visible live bar.
+                // Settings keep their original full-height back animation.
+                const nav = document.getElementById('categoryBottomNav');
+                if (!nav || nav.classList.contains('hidden') || !navPages.has(g.view.id) || !navPages.has(g.targetId)) return;
+                g.nav = nav;
+                g.navZIndex = nav.style.zIndex;
+                nav.style.zIndex = '10001';
+                overlay.style.bottom = Math.max(0,window.innerHeight-nav.getBoundingClientRect().top)+'px';
+            }
+
             const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
             const overlay = document.createElement('div');
             overlay.setAttribute('aria-hidden', 'true');
@@ -39,6 +60,8 @@ Kostentracker.module({
                 .edge-back-shade { position:absolute; inset:0; background:#000; pointer-events:none; will-change:opacity; }
                 `;
             shadow.appendChild(style);
+            const symbols = document.querySelector('.alltag-symbols');
+            if (symbols) shadow.appendChild(symbols.cloneNode(true));
             document.body.appendChild(overlay);
             let gesture = null;
             let frame = 0;
@@ -79,6 +102,9 @@ Kostentracker.module({
                 overlay.style.visibility = 'hidden';
                 overlay.style.opacity = '0';
                 overlay.style.display = 'none';
+                if (gesture?.nav) gesture.nav.style.zIndex = gesture.navZIndex;
+                // An empty bottom removes the inset longhand and collapses this fixed overlay.
+                overlay.style.bottom = '0px';
                 gesture = null;
                 schedulePreparation();
             }
@@ -108,10 +134,10 @@ Kostentracker.module({
                 const button = view?.querySelector('.back-btn');
                 const targetId = button && destination(button);
                 const target = targetId && document.getElementById(targetId);
-                if (!target) return;
+                if (!target || travelTabs.has(view.id)) return;
                 syncPreviewTheme();
                 const cached = cache.get(targetId);
-                const back = layer(cached ? cached.node.cloneNode(true) : snapshot(target), cached?.scroll || 0, false);
+                const back = layer(targetSnapshot(view,target,cached), cached?.scroll || 0, false);
                 const sourceSnapshot = snapshot(view);
                 const front = layer(sourceSnapshot, window.scrollY, true);
                 warmed = {view,button,targetId,target,back,front,sourceSnapshot,width:window.innerWidth,shade:back.querySelector('.edge-back-shade')};
@@ -173,7 +199,8 @@ Kostentracker.module({
                 const el = document.createElement('div');
                 el.className = 'edge-back-layer' + (front ? ' edge-back-front' : '');
                 const content = document.createElement('div');
-                content.className = 'edge-page-content';
+                content.className = 'edge-page-content ' + (document.body.className || '');
+                content.classList.toggle('category-nav-visible',navPages.has(node.id) && !['home','uebersichtView','statistikView'].includes(node.id));
                 content.style.top = -scroll + 'px';
                 content.appendChild(node);
                 el.appendChild(content);
@@ -261,7 +288,7 @@ Kostentracker.module({
                 if (document.querySelector('.swipe-selection-mode')) return;
                 const view = activeView();
                 const button = view?.querySelector('.back-btn');
-                if (!button) return;
+                if (!button || travelTabs.has(view.id)) return;
                 const targetId = destination(button);
                 const target = document.getElementById(targetId);
                 if (!target) return;
@@ -278,7 +305,7 @@ Kostentracker.module({
                     // Fallback for an immediate swipe before the idle preparation ran.
                     syncPreviewTheme();
                     const cached = cache.get(targetId);
-                    gesture.back = layer(cached ? cached.node.cloneNode(true) : snapshot(target), cached?.scroll || 0, false);
+                    gesture.back = layer(targetSnapshot(view,target,cached), cached?.scroll || 0, false);
                     gesture.sourceSnapshot = snapshot(view);
                     gesture.front = layer(gesture.sourceSnapshot,window.scrollY,true);
                     gesture.shade = gesture.back.querySelector('.edge-back-shade');
@@ -286,6 +313,7 @@ Kostentracker.module({
                     gesture.back.style.transform = `translate3d(${-gesture.width*.22}px,0,0)`;
                     gesture.shade.style.opacity = '.22';
                 }
+                retainNavigation(gesture);
                 gesture.sourceScroll = window.scrollY;
                 overlay.style.display = 'block';
                 overlay.style.visibility = 'visible';
