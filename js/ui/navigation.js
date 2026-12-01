@@ -444,8 +444,11 @@ Kostentracker.module({
                 swipe.destination = destination;
                 swipe.animated = startTabPreview(swipe.page, destination);
                 swipe.horizontal = true;
+                // Start the page at the finger's current spot instead of jumping
+                // by the recognition distance in the first frame.
+                swipe.originX = touch.clientX;
             }
-            if (swipe.animated) dependencies.moveTabSlide?.(horizontalDistance);
+            if (swipe.animated) dependencies.moveTabSlide?.(touch.clientX - swipe.originX);
             event.preventDefault();
         }, {passive: false});
 
@@ -463,8 +466,11 @@ Kostentracker.module({
             const commit = valid && distance >= 64 && distance >= Math.abs(touch.clientY - start.y) * 1.5;
             if (event.cancelable) event.preventDefault();
             if (start.animated) {
-                if (valid) dependencies.moveTabSlide?.(dx, false);
-                dependencies.finishTabSlide?.(commit ? () => button.click() : undefined);
+                if (valid) dependencies.moveTabSlide?.(touch.clientX - start.originX, false);
+                // The animation decides from distance and release speed, so a
+                // quick flick commits and flicking back cancels.
+                const candidate = valid && distance > 0 && distance >= Math.abs(touch.clientY - start.y) * 1.5;
+                dependencies.finishTabSlide?.(candidate ? () => button.click() : undefined, true);
             } else if (commit) button.click();
         }, {passive: false});
 

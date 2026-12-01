@@ -20,6 +20,33 @@ Kostentracker.module({
     let prepareFrame = 0;
     let prepareIdle = null;
     let touching = false;
+    const springEasing = window.CSS?.supports?.("transition-timing-function", "linear(0, 1)");
+
+    // Release motion as a critically damped spring. The curve starts with the
+    // finger's exact speed and settles without a visible stop, sampled into a
+    // CSS linear() easing so the compositor runs it at the display refresh rate.
+    function releaseMotion(remaining, width, releaseVelocity) {
+        if (reducedMotion?.matches) return {duration: 0, easing: "linear"};
+        if (springEasing && remaining > 1) {
+            const omega = 23;
+            const v0 = releaseVelocity * 1000 / remaining;
+            const position = v0 > omega
+                ? t => 1 - Math.exp(-v0 * t)
+                : t => 1 - (1 + (omega - v0) * t) * Math.exp(-omega * t);
+            const tolerance = Math.min(.5, .35 / remaining);
+            let end = .05;
+            while (end < .7 && 1 - position(end) > tolerance) end += .004;
+            const steps = Math.max(16, Math.min(72, Math.round(end * 1000 / 6)));
+            const points = [];
+            for (let i = 0; i < steps; i++) points.push(position(end * i / steps).toFixed(4));
+            points.push("1");
+            return {duration: Math.round(end * 1000), easing: `linear(${points.join(",")})`};
+        }
+        const duration = Math.round(Math.max(260, Math.min(440,
+            280 + 150 * remaining / width - Math.min(90, releaseVelocity * 55))));
+        const slope = remaining > 1 ? Math.min(3, releaseVelocity * duration / remaining) : 0;
+        return {duration, easing: `cubic-bezier(.25,${(slope * .25).toFixed(3)},.25,1)`};
+    }
 
     function ensureOverlay() {
         if (overlay) return;
@@ -115,9 +142,26 @@ Kostentracker.module({
         if (!targets.length) return;
         ensureOverlay();
         syncPreviewTheme();
+        discardWarmed();
         const current = layer(snapshot(view));
         const adjacent = new Map(targets.map(target => [target, layer(snapshot(target))]));
-        warmedTabs = {view, current, adjacent};
+        // Attach the copies hidden ahead of time: style, layout and raster work
+        // happens now instead of in the first frame of the swipe.
+        current.firstElementChild.style.top = -window.scrollY + "px";
+        overlay.style.visibility = "hidden";
+        shadow.appendChild(current);
+        for (const page of adjacent.values()) shadow.appendChild(page);
+        overlay.style.display = "block";
+        warmedTabs = {view, current, adjacent, scroll: window.scrollY};
+    }
+
+    function discardWarmed() {
+        const warm = warmedTabs;
+        warmedTabs = null;
+        if (!warm) return;
+        warm.current.remove();
+        for (const page of warm.adjacent.values()) page.remove();
+        if (!tabSlide && overlay) overlay.style.display = "none";
     }
 
     function clearTabSlide() {
@@ -131,6 +175,7 @@ Kostentracker.module({
         overlay.style.bottom = '';
         slide.nav.style.zIndex = slide.navZIndex;
         overlay.style.display = "none";
+        overlay.style.visibility = "hidden";
         schedulePreparation();
     }
 
@@ -144,9 +189,14 @@ Kostentracker.module({
         const scroll = window.scrollY;
         const bottom = Math.max(0, window.innerHeight - nav.getBoundingClientRect().top);
         const prepared = warmedTabs?.view === view ? warmedTabs : null;
+        if (!prepared) discardWarmed();
         warmedTabs = null;
         let current = prepared?.current;
         let next = prepared?.adjacent.get(target);
+        if (prepared) {
+            for (const [key, page] of prepared.adjacent) if (key !== target) page.remove();
+            if (!next) { current.remove(); current = null; }
+        }
         if (!current || !next) {
             syncPreviewTheme();
             if (!next) {
@@ -155,15 +205,16 @@ Kostentracker.module({
             }
             current ??= layer(snapshot(view));
         }
-        current.firstElementChild.style.top = -scroll + 'px';
-        shadow.appendChild(current);
-        shadow.appendChild(next);
+        if (!current.isConnected || prepared?.scroll !== scroll) current.firstElementChild.style.top = -scroll + 'px';
+        if (!current.isConnected) shadow.appendChild(current);
+        if (!next.isConnected) shadow.appendChild(next);
         const navZIndex = nav.style.zIndex;
         nav.style.zIndex = '10001';
         overlay.style.bottom = bottom + 'px';
         tabSlide = {current, next, width, direction, nav, navZIndex, distance:0, lastSample:performance.now(), velocity:0, frame:0, timer:0, finishing:false, navigating:false};
         paintTabSlide(tabSlide);
         overlay.style.display = 'block';
+        overlay.style.visibility = 'visible';
         return true;
     }
 
@@ -193,20 +244,25 @@ Kostentracker.module({
         });
     }
 
-    function finishTabSlide(onCommit) {
+    function finishTabSlide(onCommit, decide = false) {
         const slide = tabSlide;
         if (!slide || slide.finishing) return;
         slide.finishing = true;
         cancelAnimationFrame(slide.frame);
         paintTabSlide(slide);
         slide.current.getBoundingClientRect();
-        const remaining = Math.abs((onCommit ? slide.width : 0) - slide.distance);
         const recent = performance.now() - slide.lastSample < 90;
+        if (decide && onCommit) {
+            // A quick flick commits early; flicking back cancels a long drag.
+            const velocity = recent ? slide.velocity : 0;
+            const commit = (slide.distance >= 64 && velocity > -.2) ||
+                (slide.distance >= 20 && velocity > .45) ||
+                slide.distance + Math.max(0, velocity) * 160 >= slide.width * .5;
+            if (!commit) onCommit = undefined;
+        }
+        const remaining = Math.abs((onCommit ? slide.width : 0) - slide.distance);
         const releaseVelocity = recent ? Math.max(0, onCommit ? slide.velocity : -slide.velocity) : 0;
-        const duration = reducedMotion?.matches ? 0 : Math.round(Math.max(260, Math.min(440,
-            280 + 150 * remaining / slide.width - Math.min(90, releaseVelocity * 55))));
-        const slope = remaining > 1 ? Math.min(3, releaseVelocity * duration / remaining) : 0;
-        const easing = `cubic-bezier(.25,${(slope * .25).toFixed(3)},.25,1)`;
+        const {duration, easing} = releaseMotion(remaining, slide.width, releaseVelocity);
         slide.current.style.transition = slide.next.style.transition = `transform ${duration}ms ${easing}`;
         slide.distance = onCommit ? slide.width : 0;
         paintTabSlide(slide);
@@ -233,7 +289,7 @@ Kostentracker.module({
     }
 
     function invalidateTabLayers() {
-        warmedTabs = null;
+        discardWarmed();
         schedulePreparation();
     }
 
@@ -274,7 +330,7 @@ Kostentracker.module({
     });
     function suspend() {
         touching = false;
-        warmedTabs = null;
+        discardWarmed();
         clearTabSlide();
         cancelPreparation();
     }

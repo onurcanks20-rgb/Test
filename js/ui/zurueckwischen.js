@@ -42,6 +42,32 @@ Kostentracker.module({
             }
 
             const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+            const springEasing = window.CSS?.supports?.('transition-timing-function', 'linear(0, 1)');
+
+            // Critically damped spring sampled into CSS linear(): starts at the exact
+            // release speed and settles smoothly, run by the compositor at full refresh rate.
+            function releaseMotion(remaining, width, releaseVelocity) {
+                if (reducedMotion?.matches) return {duration:0, easing:'linear'};
+                if (springEasing && remaining > 1) {
+                    const omega = 23;
+                    const v0 = releaseVelocity * 1000 / remaining;
+                    const position = v0 > omega
+                        ? t => 1 - Math.exp(-v0 * t)
+                        : t => 1 - (1 + (omega - v0) * t) * Math.exp(-omega * t);
+                    const tolerance = Math.min(.5, .35 / remaining);
+                    let end = .05;
+                    while (end < .7 && 1 - position(end) > tolerance) end += .004;
+                    const steps = Math.max(16, Math.min(72, Math.round(end * 1000 / 6)));
+                    const points = [];
+                    for (let i = 0; i < steps; i++) points.push(position(end * i / steps).toFixed(4));
+                    points.push('1');
+                    return {duration:Math.round(end * 1000), easing:`linear(${points.join(',')})`};
+                }
+                const duration = Math.round(Math.max(260, Math.min(440,
+                    280 + 150 * remaining / width - Math.min(90, releaseVelocity * 55))));
+                const slope = remaining > 1 ? Math.min(3, releaseVelocity * duration / remaining) : 0;
+                return {duration, easing:`cubic-bezier(.25,${(slope * .25).toFixed(3)},.25,1)`};
+            }
             const overlay = document.createElement('div');
             overlay.setAttribute('aria-hidden', 'true');
             overlay.inert = true;
@@ -253,12 +279,8 @@ Kostentracker.module({
                 const remaining = Math.abs((commit ? g.width : 0) - g.distance);
                 const recent = performance.now() - g.lastTime < 90;
                 const releaseVelocity = recent ? Math.max(0, commit ? g.velocity : -g.velocity) : 0;
-                const duration = reducedMotion?.matches ? 0 : Math.round(Math.max(260, Math.min(440,
-                    280 + 150 * remaining / g.width - Math.min(90, releaseVelocity * 55))));
-                // Match the initial animation slope to the release instead of restarting
-                // with a fixed easing speed. Both pages share the exact same curve.
-                const slope = remaining > 1 ? Math.min(3, releaseVelocity * duration / remaining) : 0;
-                const easing = `cubic-bezier(.25,${(slope * .25).toFixed(3)},.25,1)`;
+                // Both pages and the shade share the exact same curve.
+                const {duration, easing} = releaseMotion(remaining, g.width, releaseVelocity);
                 // Resolve the current finger position before starting the release animation.
                 g.front.getBoundingClientRect();
                 g.front.style.transition = `transform ${duration}ms ${easing}`;
@@ -360,6 +382,8 @@ Kostentracker.module({
                     if (dx <= 0 || Math.abs(dy) >= dx * .8 || !event.cancelable) { cleanup(); return; }
                     g.dragging = true;
                     overlay.style.display = 'block';
+                    // Follow from here without a first-frame jump of the slop distance.
+                    g.startX = touch.clientX;
                 }
                 event.preventDefault();
                 event.stopImmediatePropagation();
@@ -371,7 +395,7 @@ Kostentracker.module({
                 g.velocity += (sampleVelocity - g.velocity) * weight;
                 g.lastX = touch.clientX;
                 g.lastTime = now;
-                g.distance = Math.min(g.width,Math.max(0,dx));
+                g.distance = Math.min(g.width,Math.max(0,touch.clientX-g.startX));
                 if (!frame) frame = requestAnimationFrame(paint);
             }, {capture:true,passive:false});
 
@@ -384,7 +408,8 @@ Kostentracker.module({
                 const touch = event.changedTouches?.[0];
                 if (touch) g.distance = Math.min(g.width,Math.max(0,touch.clientX-g.startX));
                 const quick = performance.now()-g.lastTime < 90 && g.velocity > .5;
-                settle(g.distance >= g.width*.32 || (g.distance >= 50 && quick));
+                const flickBack = performance.now()-g.lastTime < 90 && g.velocity < -.3;
+                settle((g.distance >= g.width*.32 && !flickBack) || (g.distance >= 50 && quick));
             }, {capture:true,passive:false});
             document.addEventListener('touchcancel', () => { if (gesture && !gesture.settling) settle(false); }, {capture:true,passive:true});
             document.addEventListener('click', event => {
