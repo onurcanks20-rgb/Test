@@ -395,13 +395,13 @@ Kostentracker.module({
             });
         }
 
-        function startTabPreview(page, destination) {
+        function startTabPreview(page, destination, startTime) {
             const {targetId, direction} = destination;
             // A single active trip opens its detail view through the normal router.
             if (targetId === "land" || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return false;
             const target = document.getElementById(targetId);
             if (!target) return false;
-            return dependencies.beginTabSlide?.(page, target, direction, () => prepareTabPreviewTarget(target)) === true;
+            return dependencies.beginTabSlide?.(page, target, direction, () => prepareTabPreviewTarget(target), startTime) === true;
         }
 
         document.addEventListener("touchstart", event => {
@@ -418,7 +418,7 @@ Kostentracker.module({
             const {clientX: x, clientY: y, identifier} = event.touches[0];
             // Leave the screen edges to the browser and the existing back gesture.
             if ((x <= 28 && !["reisen", "travelOverviewView"].includes(page.id)) || x < 0 || x >= window.innerWidth - 28) return;
-            swipe = {page, x, y, identifier, horizontal: false};
+            swipe = {page, x, y, identifier, time: performance.now(), horizontal: false};
             if (x <= 28 && ["reisen", "travelOverviewView"].includes(page.id) && event.cancelable) {
                 event.preventDefault();
             }
@@ -442,13 +442,12 @@ Kostentracker.module({
                 const destination = tabSwipeDestination(swipe.page, Math.sign(horizontalDistance));
                 if (!destination) { swipe = null; return; }
                 swipe.destination = destination;
-                swipe.animated = startTabPreview(swipe.page, destination);
+                swipe.animated = startTabPreview(swipe.page, destination, swipe.time);
                 swipe.horizontal = true;
-                // Start the page at the finger's current spot instead of jumping
-                // by the recognition distance in the first frame.
-                swipe.originX = touch.clientX;
             }
-            if (swipe.animated) dependencies.moveTabSlide?.(touch.clientX - swipe.originX);
+            // Always the full distance since touchstart; the animation subtracts
+            // the recognition slop only from the displayed offset.
+            if (swipe.animated) dependencies.moveTabSlide?.(horizontalDistance);
             event.preventDefault();
         }, {passive: false});
 
@@ -466,7 +465,7 @@ Kostentracker.module({
             const commit = valid && distance >= 64 && distance >= Math.abs(touch.clientY - start.y) * 1.5;
             if (event.cancelable) event.preventDefault();
             if (start.animated) {
-                if (valid) dependencies.moveTabSlide?.(touch.clientX - start.originX, false);
+                if (valid) dependencies.moveTabSlide?.(dx, false);
                 // The animation decides from distance and release speed, so a
                 // quick flick commits and flicking back cancels.
                 const candidate = valid && distance > 0 && distance >= Math.abs(touch.clientY - start.y) * 1.5;
