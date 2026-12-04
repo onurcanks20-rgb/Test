@@ -147,21 +147,19 @@ Kostentracker.module({
             return dependencies.isoAusDate(zeitraum.start);
         }
 
-        function getRegelgehalt(zeitraum = getGehaltszeitraum()) {
-            const key = gehaltsmonatKey(zeitraum);
-            const verlauf = context.repository.view.Einstellungen?.regelgehaltVerlauf || {};
-            // Dated rules preserve older amounts when the recurring salary changes.
-            const ab = Object.keys(verlauf).filter(datum => /^\d{4}-\d{2}-\d{2}$/.test(datum) && datum <= key).sort().at(-1);
-            return ab ? verlauf[ab] : null;
-        }
-
         function getStartgehalt(zeitraum = getGehaltszeitraum(), fehlend = 0) {
-            const gespeichert = dependencies.parseBetrag(context.repository.view.Einstellungen?.startgehaelter?.[gehaltsmonatKey(zeitraum)]);
-            // A confirmed salary for this period, including zero, always takes precedence.
-            if (Number.isFinite(gespeichert) && gespeichert >= 0) return gespeichert;
-            const regel = getRegelgehalt(zeitraum);
-            const betrag = dependencies.parseBetrag(regel?.betrag);
-            return regel?.aktiv === true && Number.isFinite(betrag) && betrag >= 0 ? betrag : fehlend;
+            const key = gehaltsmonatKey(zeitraum);
+            const gehaelter = context.repository.view.Einstellungen?.startgehaelter || {};
+            // Carry forward the most recent saved salary; future entries never affect older periods.
+            const keys = Object.keys(gehaelter).filter(datum => {
+                const date = dependencies.parseISODate(datum);
+                return date && dependencies.isoAusDate(date) === datum && datum <= key;
+            }).sort().reverse();
+            for (const datum of keys) {
+                const wert = dependencies.parseBetrag(gehaelter[datum]);
+                if (Number.isFinite(wert) && wert >= 0) return wert;
+            }
+            return fehlend;
         }
 
         function saveStartgehalt() {
@@ -173,21 +171,10 @@ Kostentracker.module({
             context.repository.view.Einstellungen.startgehaelter ??= {};
             const key = gehaltsmonatKey();
             context.repository.view.Einstellungen.startgehaelter[key] = wert;
-            const auswahl = document.getElementById("regelgehaltAktiv");
-            if (auswahl) {
-                context.repository.view.Einstellungen.regelgehaltVerlauf ??= {};
-                context.repository.view.Einstellungen.regelgehaltVerlauf[key] = { aktiv: auswahl.checked, betrag: wert };
-            }
             if (dependencies.speichern() === false) return;
-            const status = document.getElementById("regelgehaltStatus");
-            if (status) status.textContent = auswahl?.checked ? "Gespeichert. Dieser Betrag wird ab jetzt monatlich übernommen. Ein bestätigtes nächstes Gehalt hat Vorrang." : "Gespeichert. Der Betrag gilt nur für diesen Gehaltszeitraum.";
         }
 
         function renderNextSalarySettings(message = "") {
-            const auswahl = document.getElementById("regelgehaltAktiv");
-            if (auswahl) auswahl.checked = getRegelgehalt()?.aktiv === true;
-            const regelStatus = document.getElementById("regelgehaltStatus");
-            if (regelStatus) regelStatus.textContent = "";
             const plan = getNextSalaryPlan();
             const dateInput = document.getElementById("nextSalaryDateInput");
             const amountInput = document.getElementById("nextSalaryAmountInput");
