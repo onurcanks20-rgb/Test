@@ -201,7 +201,7 @@ Kostentracker.module({
   },
   "settingsBudgetView": {
     "title": "Budget & Gehalt",
-    "html": "<p>Das Startgehalt wird getrennt für jeden Gehaltszeitraum gespeichert.</p><p>Mit „Gleichbleibendes Gehalt monatlich übernehmen“ wird dein gespeicherter Betrag ab diesem Zeitraum auch für kommende Gehaltszeiträume verwendet. Aktiviere die Option und tippe auf „Startgehalt speichern“. Die Einstellung gilt nur für deinen persönlichen Zugang. Bei einer Änderung bleiben frühere Gehaltsbeträge erhalten. Ein vorgemerktes nächstes Gehalt hat nach deiner Bestätigung Vorrang; der regelmäßige Betrag bleibt für spätere Monate bestehen.</p><p>Sobald deine Lohnabrechnung da ist, kannst du das tatsächliche Datum und den Betrag für das nächste Gehalt vormerken. Der neue Gehaltszeitraum beginnt erst, wenn du den Eingang bestätigst.</p><p>Dieser Tag bleibt der Standard, falls du kein konkretes nächstes Gehalt eingetragen hast. Fällt er auf Samstag oder Sonntag, verwendet die App weiterhin automatisch den folgenden Montag.</p>"
+    "html": "<p>Das Startgehalt wird getrennt für jeden Gehaltszeitraum gespeichert.</p><p>Sobald deine Lohnabrechnung da ist, kannst du das tatsächliche Datum und den Betrag für das nächste Gehalt vormerken. Der neue Gehaltszeitraum beginnt erst, wenn du den Eingang bestätigst.</p><p>Dieser Tag bleibt der Standard, falls du kein konkretes nächstes Gehalt eingetragen hast. Fällt er auf Samstag oder Sonntag, verwendet die App weiterhin automatisch den folgenden Montag.</p>"
   },
   "settingsQuickAddView": {
     "title": "Schnelleingabe",
