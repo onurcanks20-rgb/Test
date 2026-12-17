@@ -1165,11 +1165,21 @@
 </dialog>
 <dialog id="backupAuswahlDialog" class="app-dialog" aria-labelledby="backupAuswahlTitle">
     <h2 id="backupAuswahlTitle" tabindex="-1">Was möchtest du sichern?</h2>
-    <p class="settings-note">Ein Teil-Backup ersetzt beim Import nur diesen Teil, der Rest bleibt erhalten.</p>
+    <p class="settings-note">Ein Teil-Backup ersetzt beim Import nur die gewählten Bereiche, der Rest bleibt erhalten.</p>
     <form method="dialog">
-        <button type="submit" onclick="exportBackup('alles')">Alles</button>
-        <button type="submit" onclick="exportBackup('alltag')">Nur Alltag (ohne Reisen)</button>
-        <button type="submit" onclick="exportBackup('reisen')">Nur Reisen</button>
+        <div style="display:flex; flex-direction:column; gap:8px; margin:12px 0;">
+            <label><input type="checkbox" name="backupBereich" value="haushalt"> Haushalt</label>
+            <label><input type="checkbox" name="backupBereich" value="freizeit"> Freizeit</label>
+            <label><input type="checkbox" name="backupBereich" value="einnahmen"> Einnahmen</label>
+            <label><input type="checkbox" name="backupBereich" value="fixkosten"> Fixkosten</label>
+            <label><input type="checkbox" name="backupBereich" value="versicherungen"> Versicherungen</label>
+            <label><input type="checkbox" name="backupBereich" value="sparen"> Sparen &amp; Investieren</label>
+            <label><input type="checkbox" name="backupBereich" value="geplant"> Geplante Ausgaben</label>
+            <label><input type="checkbox" name="backupBereich" value="reisen"> Reisen (inkl. Budgets)</label>
+            <label><input type="checkbox" name="backupBereich" value="einstellungen"> Einstellungen &amp; Gehalt</label>
+        </div>
+        <button type="submit" onclick="exportBackup('auswahl')">Auswahl exportieren</button>
+        <button type="submit" onclick="exportBackup('alles')">Alles exportieren</button>
         <button type="submit" class="neutral-button">Abbrechen</button>
     </form>
 </dialog>
