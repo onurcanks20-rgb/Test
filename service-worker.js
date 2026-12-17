@@ -1,65 +1,65 @@
-const WORKER_VERSION = "test-backup-teile-v1";
+const WORKER_VERSION = "test-backup-teile-v2";
 const APP_SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = `kostentracker-test:${encodeURIComponent(APP_SCOPE.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${WORKER_VERSION}`;
 const APP_URL = new URL("index.html", APP_SCOPE).href;
 const CODE_ASSETS = [
-  "./js/ui/kategorien-editor.js?v=test-backup-teile-v1",
-  "./js/ui/fixkosten-neu.js?v=test-backup-teile-v1",
-  "./js/budget/wiederholungen.js?v=test-backup-teile-v1",
-  "./js/core/sicherungs-vergleich.js?v=test-backup-teile-v1",
-  "./js/core/datensatz-format.js?v=test-backup-teile-v1",
-  "./js/core/lokale-datenbank.js?v=test-backup-teile-v1",
-  "./js/ui/eingabeschutz.js?v=test-backup-teile-v1",
-  "./js/ui/zahlungsbestaetigung.js?v=test-backup-teile-v1",
-  "./js/ui/eingabehilfen.js?v=test-backup-teile-v1",
-  "./js/ui/ansicht-speichern.js?v=test-backup-teile-v1",
-  "./js/ui/reiseansicht.js?v=test-backup-teile-v1",
-  "./js/app/ladebildschirm.js?v=test-backup-teile-v1",
-  "./js/core/dateninitialisierung.js?v=test-backup-teile-v1",
-  "./js/core/dienste.js?v=test-backup-teile-v1",
-  "./js/core/speicherung-backup.js?v=test-backup-teile-v1",
-  "./js/ui/rueckgaengig.js?v=test-backup-teile-v1",
-  "./js/ui/erinnerungen.js?v=test-backup-teile-v1",
-  "./js/core/formatierung.js?v=test-backup-teile-v1",
-  "./js/budget/gehalt.js?v=test-backup-teile-v1",
-  "./js/ui/navigation.js?v=test-backup-teile-v1",
-  "./js/ui/eintragsaktionen.js?v=test-backup-teile-v1",
-  "./js/ui/einstellungen.js?v=test-backup-teile-v1",
-  "./js/ui/archiv.js?v=test-backup-teile-v1",
-  "./js/budget/wochenbudget.js?v=test-backup-teile-v1",
-  "./js/ui/schnelleingabe.js?v=test-backup-teile-v1",
-  "./js/kategorien/geplante-ausgaben.js?v=test-backup-teile-v1",
-  "./js/kategorien/sparen-investieren.js?v=test-backup-teile-v1",
-  "./js/kategorien/reise-waehrung.js?v=test-backup-teile-v1",
-  "./js/kategorien/reise-budget-kurs.js?v=test-backup-teile-v1",
-  "./js/kategorien/reisen.js?v=test-backup-teile-v1",
-  "./js/kategorien/fixkosten.js?v=test-backup-teile-v1",
-  "./js/ui/listen.js?v=test-backup-teile-v1",
-  "./js/kategorien/versicherungen.js?v=test-backup-teile-v1",
-  "./js/budget/berechnungen.js?v=test-backup-teile-v1",
-  "./js/ui/verschieben.js?v=test-backup-teile-v1",
-  "./js/kategorien/einnahmen.js?v=test-backup-teile-v1",
-  "./js/kategorien/haushalt.js?v=test-backup-teile-v1",
-  "./js/kategorien/freizeit.js?v=test-backup-teile-v1",
-  "./js/ui/formulare.js?v=test-backup-teile-v1",
-  "./js/kategorien/alltag-gemeinsam.js?v=test-backup-teile-v1",
-  "./js/ui/ausgabenarchiv.js?v=test-backup-teile-v1",
-  "./js/budget/faelligkeiten.js?v=test-backup-teile-v1",
-  "./js/budget/zeitraeume.js?v=test-backup-teile-v1",
-  "./js/ui/statistik.js?v=test-backup-teile-v1",
-  "./js/budget/uebersicht.js?v=test-backup-teile-v1",
-  "./js/app/design-start.js?v=test-backup-teile-v1",
-  "./js/app/aktualisierung.js?v=test-backup-teile-v1",
-  "./js/app/start.js?v=test-backup-teile-v1",
-  "./js/ui/wischgesten.js?v=test-backup-teile-v1",
-  "./js/ui/tab-wischen-animation.js?v=test-backup-teile-v1",
-  "./js/ui/zurueckwischen.js?v=test-backup-teile-v1",
-  "./js/server/haendler.js?v=test-backup-teile-v1",
-  "./js/server/reise-zahlungen.js?v=test-backup-teile-v1",
-  "./js/server/synchronisierung.js?v=test-backup-teile-v1",
-  "./css/app.css?v=test-backup-teile-v1",
-  "./css/bedienung.css?v=test-backup-teile-v1"
+  "./js/ui/kategorien-editor.js?v=test-backup-teile-v2",
+  "./js/ui/fixkosten-neu.js?v=test-backup-teile-v2",
+  "./js/budget/wiederholungen.js?v=test-backup-teile-v2",
+  "./js/core/sicherungs-vergleich.js?v=test-backup-teile-v2",
+  "./js/core/datensatz-format.js?v=test-backup-teile-v2",
+  "./js/core/lokale-datenbank.js?v=test-backup-teile-v2",
+  "./js/ui/eingabeschutz.js?v=test-backup-teile-v2",
+  "./js/ui/zahlungsbestaetigung.js?v=test-backup-teile-v2",
+  "./js/ui/eingabehilfen.js?v=test-backup-teile-v2",
+  "./js/ui/ansicht-speichern.js?v=test-backup-teile-v2",
+  "./js/ui/reiseansicht.js?v=test-backup-teile-v2",
+  "./js/app/ladebildschirm.js?v=test-backup-teile-v2",
+  "./js/core/dateninitialisierung.js?v=test-backup-teile-v2",
+  "./js/core/dienste.js?v=test-backup-teile-v2",
+  "./js/core/speicherung-backup.js?v=test-backup-teile-v2",
+  "./js/ui/rueckgaengig.js?v=test-backup-teile-v2",
+  "./js/ui/erinnerungen.js?v=test-backup-teile-v2",
+  "./js/core/formatierung.js?v=test-backup-teile-v2",
+  "./js/budget/gehalt.js?v=test-backup-teile-v2",
+  "./js/ui/navigation.js?v=test-backup-teile-v2",
+  "./js/ui/eintragsaktionen.js?v=test-backup-teile-v2",
+  "./js/ui/einstellungen.js?v=test-backup-teile-v2",
+  "./js/ui/archiv.js?v=test-backup-teile-v2",
+  "./js/budget/wochenbudget.js?v=test-backup-teile-v2",
+  "./js/ui/schnelleingabe.js?v=test-backup-teile-v2",
+  "./js/kategorien/geplante-ausgaben.js?v=test-backup-teile-v2",
+  "./js/kategorien/sparen-investieren.js?v=test-backup-teile-v2",
+  "./js/kategorien/reise-waehrung.js?v=test-backup-teile-v2",
+  "./js/kategorien/reise-budget-kurs.js?v=test-backup-teile-v2",
+  "./js/kategorien/reisen.js?v=test-backup-teile-v2",
+  "./js/kategorien/fixkosten.js?v=test-backup-teile-v2",
+  "./js/ui/listen.js?v=test-backup-teile-v2",
+  "./js/kategorien/versicherungen.js?v=test-backup-teile-v2",
+  "./js/budget/berechnungen.js?v=test-backup-teile-v2",
+  "./js/ui/verschieben.js?v=test-backup-teile-v2",
+  "./js/kategorien/einnahmen.js?v=test-backup-teile-v2",
+  "./js/kategorien/haushalt.js?v=test-backup-teile-v2",
+  "./js/kategorien/freizeit.js?v=test-backup-teile-v2",
+  "./js/ui/formulare.js?v=test-backup-teile-v2",
+  "./js/kategorien/alltag-gemeinsam.js?v=test-backup-teile-v2",
+  "./js/ui/ausgabenarchiv.js?v=test-backup-teile-v2",
+  "./js/budget/faelligkeiten.js?v=test-backup-teile-v2",
+  "./js/budget/zeitraeume.js?v=test-backup-teile-v2",
+  "./js/ui/statistik.js?v=test-backup-teile-v2",
+  "./js/budget/uebersicht.js?v=test-backup-teile-v2",
+  "./js/app/design-start.js?v=test-backup-teile-v2",
+  "./js/app/aktualisierung.js?v=test-backup-teile-v2",
+  "./js/app/start.js?v=test-backup-teile-v2",
+  "./js/ui/wischgesten.js?v=test-backup-teile-v2",
+  "./js/ui/tab-wischen-animation.js?v=test-backup-teile-v2",
+  "./js/ui/zurueckwischen.js?v=test-backup-teile-v2",
+  "./js/server/haendler.js?v=test-backup-teile-v2",
+  "./js/server/reise-zahlungen.js?v=test-backup-teile-v2",
+  "./js/server/synchronisierung.js?v=test-backup-teile-v2",
+  "./css/app.css?v=test-backup-teile-v2",
+  "./css/bedienung.css?v=test-backup-teile-v2"
 ].map(path => new URL(path, APP_SCOPE).href);
 const STATIC_ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"]
   .map(path => new URL(path, APP_SCOPE).href).concat(CODE_ASSETS);
@@ -87,23 +87,23 @@ self.addEventListener("install", event => {
     const cache = await caches.open(CACHE_NAME);
     // Fetch a complete revision without reusing a stale HTTP cache entry.
     try {
-      const page=await fetch(new Request(APP_URL,{cache:'reload'}));
-      if(!page.ok||!(page.headers.get('Content-Type')||'').includes('text/html'))throw Error('App-Seite fehlt');
-      const html=await page.clone().text();
-      if(!html.includes('<meta name="app-version" content="'+WORKER_VERSION+'">'))throw Error('HTML und Service Worker haben unterschiedliche Versionen');
-      const references=new Set(Array.from(html.matchAll(/(?:src|href)="([^"]+)"/g),m=>new URL(m[1],APP_URL).href));
-      if(CODE_ASSETS.some(url=>!references.has(url)))throw Error('App-Dateien und HTML passen nicht zusammen');
-      for(const reference of references){const url=new URL(reference);if(isAppUrl(reference)&&/\.(?:js|css)$/.test(url.pathname)&&!CODE_ASSETS.includes(reference))throw Error('App-Datei fehlt im Offline-Paket');}
-      await cache.put(APP_URL,page);
-      await Promise.all(CODE_ASSETS.map(async url=>{
-        const response=await fetch(new Request(url,{cache:'reload'}));
-        if(!response.ok||(response.headers.get('Content-Type')||'').includes('text/html'))throw Error('App-Datei fehlt: '+url);
-        await cache.put(url,response);
+      const page = await fetch(new Request(APP_URL, { cache: 'reload' }));
+      if (!page.ok || !(page.headers.get('Content-Type') || '').includes('text/html')) throw Error('App-Seite fehlt');
+      const html = await page.clone().text();
+      if (!html.includes('<meta name="app-version" content="' + WORKER_VERSION + '">')) throw Error('HTML und Service Worker haben unterschiedliche Versionen');
+      const references = new Set(Array.from(html.matchAll(/(?:src|href)="([^"]+)"/g), m => new URL(m[1], APP_URL).href));
+      if (CODE_ASSETS.some(url => !references.has(url))) throw Error('App-Dateien und HTML passen nicht zusammen');
+      for (const reference of references) { const url = new URL(reference); if (isAppUrl(reference) && /\.(?:js|css)$/.test(url.pathname) && !CODE_ASSETS.includes(reference)) throw Error('App-Datei fehlt im Offline-Paket'); }
+      await cache.put(APP_URL, page);
+      await Promise.all(CODE_ASSETS.map(async url => {
+        const response = await fetch(new Request(url, { cache: 'reload' }));
+        if (!response.ok || (response.headers.get('Content-Type') || '').includes('text/html')) throw Error('App-Datei fehlt: ' + url);
+        await cache.put(url, response);
       }));
-    }catch(error){await caches.delete(CACHE_NAME);throw error;}
-    await Promise.all(STATIC_ASSETS.filter(url=>url!==APP_URL&&!CODE_ASSETS.includes(url)).map(async url=>{
-      try{const response=await fetch(new Request(url,{cache:'reload'}));if(response.ok)await cache.put(url,response);}
-      catch(_){console.warn('Optionale App-Datei konnte nicht gecacht werden:',url);}
+    } catch (error) { await caches.delete(CACHE_NAME); throw error; }
+    await Promise.all(STATIC_ASSETS.filter(url => url !== APP_URL && !CODE_ASSETS.includes(url)).map(async url => {
+      try { const response = await fetch(new Request(url, { cache: 'reload' })); if (response.ok) await cache.put(url, response); }
+      catch (_) { console.warn('Optionale App-Datei konnte nicht gecacht werden:', url); }
     }));
     await self.skipWaiting();
   })());
@@ -112,9 +112,9 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    const previous=keys.filter(key=>key.startsWith(CACHE_PREFIX)&&key!==CACHE_NAME);
-    const retained=previous.at(-1);
-    await Promise.all(previous.filter(key=>key!==retained).map(key=>caches.delete(key)));
+    const previous = keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME);
+    const retained = previous.at(-1);
+    await Promise.all(previous.filter(key => key !== retained).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
@@ -160,12 +160,12 @@ self.addEventListener("fetch", event => {
   }
 
   // An already open page may still request its previous versioned asset.
-  if(!CODE_ASSETS.includes(url.href)&&CODE_ASSETS.some(asset=>new URL(asset).pathname===url.pathname)){
-    event.respondWith((async()=>{
-      const names=(await caches.keys()).filter(name=>name.startsWith(CACHE_PREFIX));
-      for(const name of names.reverse()){const saved=await caches.match(event.request,{cacheName:name});if(saved)return saved;}
-      try{return await fetch(event.request);}catch(_){return offlineResponse();}
-    })());return;
+  if (!CODE_ASSETS.includes(url.href) && CODE_ASSETS.some(asset => new URL(asset).pathname === url.pathname)) {
+    event.respondWith((async () => {
+      const names = (await caches.keys()).filter(name => name.startsWith(CACHE_PREFIX));
+      for (const name of names.reverse()) { const saved = await caches.match(event.request, { cacheName: name }); if (saved) return saved; }
+      try { return await fetch(event.request); } catch (_) { return offlineResponse(); }
+    })()); return;
   }
 
   // Cache only this app's files, leaving future server/API calls to the network.
@@ -223,7 +223,7 @@ self.addEventListener("notificationclick", event => {
       try {
         const navigated = client.url === target ? client : await client.navigate(target);
         if (navigated) return await navigated.focus();
-      } catch (_) {}
+      } catch (_) { }
     }
     if (self.clients.openWindow) return self.clients.openWindow(target);
   })());
@@ -231,5 +231,5 @@ self.addEventListener("notificationclick", event => {
 
 // A page reloads only after a different complete revision controls it.
 self.addEventListener('message', event => {
-  if(event.data?.type==='APP_VERSION'&&event.ports?.[0])event.ports[0].postMessage({version:WORKER_VERSION});
+  if (event.data?.type === 'APP_VERSION' && event.ports?.[0]) event.ports[0].postMessage({ version: WORKER_VERSION });
 });
