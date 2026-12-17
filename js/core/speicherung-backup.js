@@ -83,10 +83,25 @@ Kostentracker.module({
             if (status) status.textContent = "Alle Einträge wurden gelöscht. Länder, Kategorien, Budgets und Einstellungen bleiben erhalten.";
         }
 
-        function backupDateiname() {
+        // Reise-Schlüssel; alles andere zählt zum Alltag.
+        const REISE_SCHLUESSEL = ["Reisen", "ReisenMeta"];
+
+        function backupDateiname(teil = "alles") {
             const d = new Date();
             const pad = n => String(n).padStart(2, "0");
-            return `kostentracker-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+            const zusatz = teil === "alles" ? "" : `${teil}-`;
+            return `kostentracker-backup-${zusatz}${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+        }
+
+        // Liefert nur den gewünschten Teil der Daten (alles / alltag / reisen).
+        function datenFuerTeil(alleDaten, teil) {
+            if (teil === "alles") return alleDaten;
+            const ergebnis = {};
+            for (const [schluessel, wert] of Object.entries(alleDaten)) {
+                const istReise = REISE_SCHLUESSEL.includes(schluessel);
+                if ((teil === "reisen") === istReise) ergebnis[schluessel] = wert;
+            }
+            return ergebnis;
         }
 
         function setBackupStatus(text) {
@@ -94,16 +109,24 @@ Kostentracker.module({
             if (el) el.textContent = text || "";
         }
 
-        async function exportBackup() {
+        async function exportBackup(modus) {
+            // Ohne Modus (Button "Datei exportieren"): erst fragen, was gesichert werden soll.
+            if (!modus) {
+                const dialog = document.getElementById("backupAuswahlDialog");
+                if (dialog?.showModal) { dialog.showModal(); return; }
+                modus = "alles";
+            }
+
             const payload = {
                 app: "Kostentracker",
                 version: 1,
+                teil: modus,
                 erstelltAm: new Date().toISOString(),
-                daten: context.repository.view
+                daten: datenFuerTeil(context.repository.view, modus)
             };
 
             const json = JSON.stringify(payload, null, 2);
-            const file = new File([json], backupDateiname(), { type: "application/json" });
+            const file = new File([json], backupDateiname(modus), { type: "application/json" });
 
             try {
                 if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
@@ -133,10 +156,15 @@ Kostentracker.module({
 
         function istGueltigesBackup(obj) {
             const kandidat = obj?.daten ?? obj;
-            return kandidat &&
-                typeof kandidat === "object" &&
-                !Array.isArray(kandidat) &&
-                kandidat.Reisen && typeof kandidat.Reisen === "object" &&
+            const teil = ["alltag", "reisen"].includes(obj?.teil) ? obj.teil : "alles";
+            const istObjekt = x => x && typeof x === "object" && !Array.isArray(x);
+            if (!istObjekt(kandidat)) return false;
+            if (teil === "reisen") return istObjekt(kandidat.Reisen);
+            if (teil === "alltag") {
+                return Array.isArray(kandidat.Versicherungen) &&
+                    istObjekt(kandidat.Haushalt) && istObjekt(kandidat["Laufende Kosten"]);
+            }
+            return kandidat.Reisen && typeof kandidat.Reisen === "object" &&
                 Array.isArray(kandidat.Versicherungen) &&
                 kandidat.Haushalt && typeof kandidat.Haushalt === "object" &&
                 kandidat["Laufende Kosten"] && typeof kandidat["Laufende Kosten"] === "object";
@@ -155,12 +183,24 @@ Kostentracker.module({
                     throw new Error("Ungültige Backup-Datei");
                 }
 
-                if (!confirm("Backup wiederherstellen? Deine aktuell gespeicherten Daten werden dadurch ersetzt.")) {
+                const teil = ["alltag", "reisen"].includes(parsed?.teil) ? parsed.teil : "alles";
+                const frage = {
+                    alles: "Backup wiederherstellen? Deine aktuell gespeicherten Daten werden dadurch ersetzt.",
+                    alltag: "Alltags-Backup wiederherstellen? Deine Alltagsdaten werden ersetzt, deine Reisen bleiben erhalten.",
+                    reisen: "Reise-Backup wiederherstellen? Deine Reisen werden ersetzt, deine Alltagsdaten bleiben erhalten."
+                }[teil] ?? "Backup wiederherstellen?";
+                if (!confirm(frage)) {
                     input.value = "";
                     return;
                 }
 
-                const neueDaten = parsed.daten ?? parsed;
+                const dateiDaten = parsed.daten ?? parsed;
+                let neueDaten = dateiDaten;
+                if (teil !== "alles") {
+                    // Nur den Teil aus der Datei übernehmen, den Rest aus dem aktuellen Stand behalten.
+                    const behalten = datenFuerTeil(context.repository.view, teil === "alltag" ? "reisen" : "alltag");
+                    neueDaten = { ...behalten, ...datenFuerTeil(dateiDaten, teil) };
+                }
                 await context.storage.database.replace(neueDaten);
                 context.repository.view = neueDaten;
                 context.storage.lastSaved = JSON.stringify(neueDaten);
