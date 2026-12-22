@@ -3486,3 +3486,5 @@ body.travel-mode .travel-mode-rate-refresh { width:44px;min-height:44px;padding:
 .bot-einstellung button { min-height:44px; margin:12px 0 0; padding:10px; border-radius:9px; font-size:14px; }
 .bot-einstellung .zweite-wahl { border:1px solid rgba(128,128,128,.4); background:transparent; color:var(--text); font-weight:500; }
 .bot-einstellung button[hidden] { display:none; }
+.bot-chat-griff, .bot-chat-kopf { touch-action:none; user-select:none; -webkit-user-select:none; }
+.bot-chat-griff { box-sizing:content-box; background-clip:content-box; padding:8px 40px 6px; margin:0 auto; }
