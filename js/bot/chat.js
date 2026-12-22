@@ -143,27 +143,69 @@ Kostentracker.module({
         chat.querySelector(".bot-chat-vorschlaege").append(chip);
     }
     chat.querySelector(".bot-chat-zu").addEventListener("click", () => chat.close());
-    chat.addEventListener("click", e => { if (e.target === chat) chat.close(); });   // Tipp auf den dunklen Rand
-    chat.addEventListener("close", () => { stillSein(); hintergrundFesthalten(false); tastaturAnpassen(); });
+    // Tipp auf den dunklen Rand schließt – aber nur, wenn Finger-Start UND Ende wirklich außerhalb
+    // des Fensters liegen. (Vorher zählte auch der unsichtbare Rand unter dem Eingabefeld als "außen".)
+    const ausserhalb = e => {
+        const r = chat.getBoundingClientRect();
+        return e.target === chat && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right);
+    };
+    let startAussen = false;
+    chat.addEventListener("pointerdown", e => { startAussen = ausserhalb(e); });
+    chat.addEventListener("click", e => { if (startAussen && ausserhalb(e)) chat.close(); startAussen = false; });
+    chat.addEventListener("close", () => {
+        stillSein();
+        tastaturAnpassen();
+        if (gemerktesScrollen !== null && window.scrollY !== gemerktesScrollen) window.scrollTo(0, gemerktesScrollen);
+        gemerktesScrollen = null;
+    });
 
-    // Hintergrund festhalten: Sonst scrollt auf dem iPhone die Seite hinter dem Chat mit.
-    // body wird "eingefroren" (position:fixed) und die alte Scroll-Position danach wiederhergestellt.
-    let gemerktesScrollen = null;
-    function hintergrundFesthalten(an) {
-        const body = document.body;
-        if (an && gemerktesScrollen === null) {
-            gemerktesScrollen = window.scrollY;
-            Object.assign(body.style, { position: "fixed", top: -gemerktesScrollen + "px", left: "0", right: "0" });
-        } else if (!an && gemerktesScrollen !== null) {
-            Object.assign(body.style, { position: "", top: "", left: "", right: "" });
-            window.scrollTo(0, gemerktesScrollen);
-            gemerktesScrollen = null;
-        }
+    // Hintergrund festhalten wie die Eingabefenster der App (kategorien-editor.js): die Seite bleibt
+    // normal, aber Wischbewegungen im Chat werden abgefangen – außer der Verlauf kann selbst scrollen.
+    let gemerktesScrollen = null, letztesY;
+    function verlaufKannScrollen(knoten, richtung) {
+        if (!verlauf.contains(knoten)) return false;
+        const rest = verlauf.scrollHeight - verlauf.clientHeight - verlauf.scrollTop;
+        return richtung > 0 ? rest > 1 : richtung < 0 && verlauf.scrollTop > 0;
+    }
+    chat.addEventListener("touchstart", e => { letztesY = e.touches.length === 1 ? e.touches[0].clientY : undefined; }, { passive: true });
+    chat.addEventListener("touchmove", e => {
+        if (e.touches.length !== 1) { letztesY = undefined; return; }
+        const y = e.touches[0].clientY, richtung = letztesY === undefined ? 0 : letztesY - y;
+        letztesY = y;
+        if (e.target.closest?.(".bot-chat-vorschlaege")) return;   // Vorschläge wischt man seitlich
+        if (e.cancelable && !verlaufKannScrollen(e.target, richtung)) e.preventDefault();
+    }, { passive: false });
+
+    // Herunterziehen am Griff/Kopf schließt den Chat (ab 90 px oder schnellem Wisch)
+    let zug = null;
+    for (const flaeche of chat.querySelectorAll(".bot-chat-griff, .bot-chat-kopf")) {
+        flaeche.addEventListener("pointerdown", e => {
+            if (e.target.closest("button")) return;   // ✕ bleibt ein normaler Knopf
+            zug = { id: e.pointerId, startY: e.clientY, zeit: Date.now(), dy: 0 };
+            flaeche.setPointerCapture(e.pointerId);
+            chat.style.transition = "none";
+        });
+        flaeche.addEventListener("pointermove", e => {
+            if (!zug || e.pointerId !== zug.id) return;
+            zug.dy = Math.max(0, e.clientY - zug.startY);
+            chat.style.transform = `translateY(${zug.dy}px)`;
+        });
+        const loslassen = e => {
+            if (!zug || e.pointerId !== zug.id) return;
+            const schnell = zug.dy > 30 && zug.dy / (Date.now() - zug.zeit) > 0.5;
+            const zu = zug.dy > 90 || schnell;
+            zug = null;
+            chat.style.transition = "transform .2s ease";
+            chat.style.transform = zu ? "translateY(100%)" : "";
+            if (zu) setTimeout(() => { chat.close(); chat.style.transition = chat.style.transform = ""; }, 200);
+        };
+        flaeche.addEventListener("pointerup", loslassen);
+        flaeche.addEventListener("pointercancel", loslassen);
     }
 
-    // iPhone: Die Tastatur verkleinert die Seite nicht, sondern schiebt sie. Darum den Chat genau
-    // in den sichtbaren Bereich über der Tastatur legen (visualViewport = was man gerade sieht).
-    // Tastatur offen = Eingabefeld aktiv (Höhe messen allein war auf dem iPhone unzuverlässig).
+    // iPhone: Die Tastatur verkleinert die Seite nicht, sondern schiebt den sichtbaren Ausschnitt.
+    // Darum den Chat genau in den sichtbaren Bereich über der Tastatur legen (visualViewport).
+    // Während die Tastatur hoch-/runterfährt, jedes Bild nachführen, statt nur auf ein Ereignis zu warten.
     function tastaturAnpassen() {
         const sichtbar = window.visualViewport;
         if (!sichtbar) return;
@@ -174,10 +216,16 @@ Kostentracker.module({
         chat.style.height = tastaturOffen ? sichtbar.height + "px" : "";
         verlauf.scrollTop = verlauf.scrollHeight;   // neueste Nachricht bleibt sichtbar
     }
+    let nachfuehrenBis = 0;
+    function nachfuehren() {
+        nachfuehrenBis = Date.now() + 800;
+        const schritt = () => { tastaturAnpassen(); if (Date.now() < nachfuehrenBis) requestAnimationFrame(schritt); };
+        requestAnimationFrame(schritt);
+    }
     window.visualViewport?.addEventListener("resize", tastaturAnpassen);
     window.visualViewport?.addEventListener("scroll", tastaturAnpassen);
-    feld.addEventListener("focus", tastaturAnpassen);
-    feld.addEventListener("blur", () => setTimeout(tastaturAnpassen, 50));
+    feld.addEventListener("focus", nachfuehren);
+    feld.addEventListener("blur", nachfuehren);
     // Tipp auf Senden soll die Tastatur nicht schließen (Feld behält den Fokus)
     sendeKnopf.addEventListener("pointerdown", e => e.preventDefault());
     chat.querySelector("form").addEventListener("submit", ereignis => {
@@ -204,7 +252,7 @@ Kostentracker.module({
     let daten = null, gedaechtnis = {}, begruesst = false;
 
     function chatOeffnen() {
-        if (!chat.open) { hintergrundFesthalten(true); chat.showModal(); }
+        if (!chat.open) { gemerktesScrollen = window.scrollY; chat.showModal(); }
         // Jedes Öffnen holt die aktuellen Buchungen (sonst fehlt eine neue Buchung still in der Summe)
         daten = context.clone(context.repository.view);
         gedaechtnis = {};
