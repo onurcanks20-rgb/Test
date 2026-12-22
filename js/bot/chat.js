@@ -215,7 +215,9 @@ Kostentracker.module({
         chat.style.bottom = tastaturOffen ? "auto" : "";
         chat.style.height = tastaturOffen ? sichtbar.height + "px" : "";
         verlauf.scrollTop = verlauf.scrollHeight;   // neueste Nachricht bleibt sichtbar
+        if (chat.scrollTop) chat.scrollTop = 0;     // iOS schiebt sonst den Chat-Inhalt hoch (Kopf weg, Lücke unten)
     }
+    chat.addEventListener("scroll", () => { if (chat.scrollTop) chat.scrollTop = 0; });
     let nachfuehrenBis = 0;
     function nachfuehren() {
         nachfuehrenBis = Date.now() + 800;
