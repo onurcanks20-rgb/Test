@@ -144,14 +144,30 @@ Kostentracker.module({
     }
     chat.querySelector(".bot-chat-zu").addEventListener("click", () => chat.close());
     chat.addEventListener("click", e => { if (e.target === chat) chat.close(); });   // Tipp auf den dunklen Rand
-    chat.addEventListener("close", () => { stillSein(); tastaturAnpassen(); });
+    chat.addEventListener("close", () => { stillSein(); hintergrundFesthalten(false); tastaturAnpassen(); });
+
+    // Hintergrund festhalten: Sonst scrollt auf dem iPhone die Seite hinter dem Chat mit.
+    // body wird "eingefroren" (position:fixed) und die alte Scroll-Position danach wiederhergestellt.
+    let gemerktesScrollen = null;
+    function hintergrundFesthalten(an) {
+        const body = document.body;
+        if (an && gemerktesScrollen === null) {
+            gemerktesScrollen = window.scrollY;
+            Object.assign(body.style, { position: "fixed", top: -gemerktesScrollen + "px", left: "0", right: "0" });
+        } else if (!an && gemerktesScrollen !== null) {
+            Object.assign(body.style, { position: "", top: "", left: "", right: "" });
+            window.scrollTo(0, gemerktesScrollen);
+            gemerktesScrollen = null;
+        }
+    }
 
     // iPhone: Die Tastatur verkleinert die Seite nicht, sondern schiebt sie. Darum den Chat genau
     // in den sichtbaren Bereich über der Tastatur legen (visualViewport = was man gerade sieht).
+    // Tastatur offen = Eingabefeld aktiv (Höhe messen allein war auf dem iPhone unzuverlässig).
     function tastaturAnpassen() {
         const sichtbar = window.visualViewport;
         if (!sichtbar) return;
-        const tastaturOffen = chat.open && window.innerHeight - sichtbar.height > 120;
+        const tastaturOffen = chat.open && (document.activeElement === feld || window.innerHeight - sichtbar.height > 120);
         chat.classList.toggle("mit-tastatur", tastaturOffen);
         chat.style.top = tastaturOffen ? sichtbar.offsetTop + "px" : "";
         chat.style.bottom = tastaturOffen ? "auto" : "";
@@ -160,6 +176,10 @@ Kostentracker.module({
     }
     window.visualViewport?.addEventListener("resize", tastaturAnpassen);
     window.visualViewport?.addEventListener("scroll", tastaturAnpassen);
+    feld.addEventListener("focus", tastaturAnpassen);
+    feld.addEventListener("blur", () => setTimeout(tastaturAnpassen, 50));
+    // Tipp auf Senden soll die Tastatur nicht schließen (Feld behält den Fokus)
+    sendeKnopf.addEventListener("pointerdown", e => e.preventDefault());
     chat.querySelector("form").addEventListener("submit", ereignis => {
         ereignis.preventDefault();
         frageStellen(feld.value);
@@ -184,7 +204,7 @@ Kostentracker.module({
     let daten = null, gedaechtnis = {}, begruesst = false;
 
     function chatOeffnen() {
-        if (!chat.open) chat.showModal();
+        if (!chat.open) { hintergrundFesthalten(true); chat.showModal(); }
         // Jedes Öffnen holt die aktuellen Buchungen (sonst fehlt eine neue Buchung still in der Summe)
         daten = context.clone(context.repository.view);
         gedaechtnis = {};
