@@ -7,12 +7,9 @@ Kostentracker.module({
     replace: false
 }, (context) => {
     "use strict";
-    // Budget-Bot als Chatfenster. Der Bot selbst ist Python (woche06-projekt/bot.py usw.),
-    // gepackt mit bot_app_bauen.py nach js/bot/bot-python.json und im Browser ausgeführt (Pyodide).
-    // Python wird erst beim ersten Öffnen geladen, damit der App-Start nicht langsamer wird.
+    // Budget-Bot als Chatfenster. Das Rechnen macht js/bot/bot.js (Übersetzung des Python-Bots,
+    // Vergleichstest in woche06-projekt/bot-vergleich). Läuft ohne Internet und ohne Ladezeit.
 
-    const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
-    const BOT_CODE = "./js/bot/bot-python.json?v=" + document.querySelector('meta[name="app-version"]').content;
     const SPEICHER = "kostenApp_test_bot";      // nur dieses Gerät, nicht im Backup
     const PLAETZE = ["oben", "schwebend", "aus"];
     const VORSCHLAEGE = ["Hilfe", "Ausgaben diesen Monat", "Größte Ausgabe diesen Monat", "Details"];
@@ -147,7 +144,22 @@ Kostentracker.module({
     }
     chat.querySelector(".bot-chat-zu").addEventListener("click", () => chat.close());
     chat.addEventListener("click", e => { if (e.target === chat) chat.close(); });   // Tipp auf den dunklen Rand
-    chat.addEventListener("close", stillSein);
+    chat.addEventListener("close", () => { stillSein(); tastaturAnpassen(); });
+
+    // iPhone: Die Tastatur verkleinert die Seite nicht, sondern schiebt sie. Darum den Chat genau
+    // in den sichtbaren Bereich über der Tastatur legen (visualViewport = was man gerade sieht).
+    function tastaturAnpassen() {
+        const sichtbar = window.visualViewport;
+        if (!sichtbar) return;
+        const tastaturOffen = chat.open && window.innerHeight - sichtbar.height > 120;
+        chat.classList.toggle("mit-tastatur", tastaturOffen);
+        chat.style.top = tastaturOffen ? sichtbar.offsetTop + "px" : "";
+        chat.style.bottom = tastaturOffen ? "auto" : "";
+        chat.style.height = tastaturOffen ? sichtbar.height + "px" : "";
+        verlauf.scrollTop = verlauf.scrollHeight;   // neueste Nachricht bleibt sichtbar
+    }
+    window.visualViewport?.addEventListener("resize", tastaturAnpassen);
+    window.visualViewport?.addEventListener("scroll", tastaturAnpassen);
     chat.querySelector("form").addEventListener("submit", ereignis => {
         ereignis.preventDefault();
         frageStellen(feld.value);
@@ -168,74 +180,34 @@ Kostentracker.module({
         for (const chip of chat.querySelectorAll(".bot-chat-vorschlaege button")) chip.disabled = !bereit;
     }
 
-    // ── Python laden (nur einmal) ──
-    let python = null, laedt = null;
-    function pythonLaden() {
-        laedt ??= (async () => {
-            const start = performance.now();
-            await new Promise((fertig, fehler) => {
-                const skript = document.createElement("script");
-                skript.src = PYODIDE + "pyodide.js";
-                skript.onload = fertig;
-                skript.onerror = () => fehler(new Error("keine Verbindung"));
-                document.head.append(skript);
-            });
-            const [py, code] = await Promise.all([
-                loadPyodide({indexURL: PYODIDE}),
-                fetch(BOT_CODE).then(antwort => {
-                    if (!antwort.ok) throw new Error("bot-python.json fehlt");
-                    return antwort.json();
-                })
-            ]);
-            await py.loadPackage("pandas");
-            for (const [name, text] of Object.entries(code)) py.FS.writeFile(name, text);
-            py.runPython("from handy import backup_einlesen, fragen");
-            python = py;
-            return (performance.now() - start) / 1000;
-        })();
-        laedt.catch(() => { laedt = null; });   // nächstes Öffnen versucht es neu
-        return laedt;
-    }
+    // ── Bot (js/bot/bot.js) mit den aktuellen Daten ──
+    let daten = null, gedaechtnis = {}, begruesst = false;
 
-    function datenAnBot() {
-        // gleiche Form wie ein Backup der App, damit der Bot nichts Neues lernen muss
-        const daten = context.clone(context.repository.view);
-        return python.globals.get("backup_einlesen")(JSON.stringify({daten}));
-    }
-
-    async function chatOeffnen() {
+    function chatOeffnen() {
         if (!chat.open) chat.showModal();
-        if (python) {
-            const fehler = datenAnBot();     // jedes Öffnen holt die aktuellen Buchungen
-            if (fehler) blase("bot", fehler);
-            eingabeBereit(!fehler);
-            return;
-        }
-        eingabeBereit(false);
-        if (laedt) return;                   // lädt schon, Meldung steht bereits da
-        const meldung = blase("bot", "Ich werde geladen … Beim ersten Mal dauert das einige Sekunden.");
-        meldung.classList.add("hinweis");
-        try {
-            const sekunden = await pythonLaden();
-            meldung.textContent = `Bereit (geladen in ${sekunden.toLocaleString("de-DE", {maximumFractionDigits: 1})} s). Frag mich etwas! „Hilfe“ zeigt, was ich kann.`;
-            const fehler = datenAnBot();
-            if (fehler) blase("bot", fehler);
-            eingabeBereit(!fehler);
-            if (!fehler) feld.focus();
-        } catch (fehler) {
-            meldung.textContent = `Laden fehlgeschlagen (${fehler.message}). Brauchst du Internet? Schließ den Chat und öffne ihn noch einmal.`;
-        }
+        // Jedes Öffnen holt die aktuellen Buchungen (sonst fehlt eine neue Buchung still in der Summe)
+        daten = context.clone(context.repository.view);
+        gedaechtnis = {};
+        const fehler = KostenBot.daten_pruefen(daten);
+        if (fehler) blase("bot", fehler);
+        else if (!begruesst) blase("bot", "Frag mich etwas! „Hilfe“ zeigt, was ich kann.");
+        begruesst = true;
+        eingabeBereit(!fehler);
     }
 
     function frageStellen(text) {
         const frage = text.trim();
-        if (!frage || !python) return;
+        if (!frage || !daten) return;
         feld.value = "";
         blase("du", frage);
-        const heute = new Date();
-        const ergebnis = JSON.parse(python.globals.get("fragen")(frage, heute.getFullYear(), heute.getMonth() + 1, heute.getDate()));
-        blase("bot", ergebnis.antwort);
-        if (ergebnis.status === "FEHLER") console.warn("Bot-Fehler:", ergebnis.details);
+        let antwort;
+        try {
+            antwort = KostenBot.antworten(frage, daten, KostenBot.heute_aus(new Date()), gedaechtnis);
+        } catch (fehler) {
+            console.warn("Bot-Fehler:", fehler);
+            antwort = "Da ist beim Rechnen etwas schiefgegangen.";
+        }
+        blase("bot", antwort);
     }
 
     // ── Vorlesen (wie im Handy-Bot) ──
