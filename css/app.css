@@ -3505,7 +3505,7 @@ body.travel-mode .travel-mode-rate-refresh { width:44px;min-height:44px;padding:
 .settings-subpage .kategorie-abschnitt { margin:22px 2px 8px; color:var(--settings-muted); opacity:1; font-size:11px; font-weight:600; letter-spacing:.08em; }
 
 /* Startseite "Wochenring" (Einstellungen > Design & Gesten). Klassisch blendet die Zusatzteile nur aus. */
-.week-ring, .week-ring-label, #home .calc-row.nur-wochenring { display:none; }
+.week-ring, .week-ring-label, .home-gespart-card, #home .calc-row.nur-wochenring { display:none; }
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .calc-row.nur-wochenring { display:flex; }
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) > .container.app-shell { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-items:start; }
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) > .container.app-shell > * { grid-column:1 / -1;order:3; }
@@ -3523,18 +3523,13 @@ body.travel-mode .travel-mode-rate-refresh { width:44px;min-height:44px;padding:
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .home-week-balance { justify-content:center;margin:0;font-size:34px;font-weight:700;letter-spacing:-.04em; }
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .week-summary-head { order:1;justify-content:center; }
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .week-summary-dates { flex:none;text-align:center;font-size:12px; }
-:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) > .container.app-shell > :is(.hero-card,.home-prognose) { order:2;box-sizing:border-box;min-height:104px;margin:0 0 18px;padding:14px 16px;border-radius:12px;background:var(--home-surface); }
-:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) > .container.app-shell > .hero-card { grid-column:span 1;padding-bottom:0; }
-:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) > .container.app-shell > .home-prognose { grid-column:span 1; }
+:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) > .container.app-shell > .home-prognose { order:2; }
+:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) > .container.app-shell > :is(.hero-card,.home-gespart-card) { display:block;order:2;box-sizing:border-box;min-height:104px;margin:0 0 10px;padding:14px 16px;border-radius:12px;background:var(--home-surface); }
+:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) > .container.app-shell > :is(.hero-card,.home-gespart-card) { grid-column:span 1;padding-bottom:0; }
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .hero-label { color:var(--home-muted);font-size:13px;font-weight:400;letter-spacing:0;text-transform:none; }
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .hero-amount { margin:4px 0 0;font-size:20px;font-weight:650;letter-spacing:-.02em; }
+:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .home-gespart-plan { display:flex;align-items:center;min-height:44px;color:var(--home-muted);font-size:13px; }
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .link-button { font-size:13px; }
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .compact-details { margin:0;padding:0 0 12px;background:transparent; }
-:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .home-prognose summary { flex-wrap:wrap;gap:0 6px;padding:0; }
-:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .home-prognose summary b { color:var(--home-muted);font-size:13px;font-weight:400; }
-:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .home-prognose summary strong { order:1;flex:1 1 100%;margin-top:4px;font-size:20px;line-height:1.1; }
-:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .home-prognose[open] summary strong { display:none; }
-:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) #homePrognoseInhalt { padding:12px 0 0; }
-/* Aufgeklappt braucht eine Karte die ganze Breite, dann stehen beide untereinander. */
-:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode):has(#freiDetails:not(.hidden), .home-prognose[open]) > .container.app-shell > :is(.hero-card,.home-prognose) { grid-column:1 / -1;min-height:0;margin-bottom:10px; }
-:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode):has(.home-prognose[hidden]) > .container.app-shell > .hero-card { grid-column:1 / -1; }
+/* Aufgeklappte Details brauchen die ganze Breite, dann steht Gespart darunter. */
+:root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode):has(#freiDetails:not(.hidden)) > .container.app-shell > :is(.hero-card,.home-gespart-card) { grid-column:1 / -1;min-height:0;margin-bottom:10px; }
