@@ -224,6 +224,9 @@ Kostentracker.module({
             set("homeBudgetSparenPlan", sparenPlanSum);
             set("homeBudgetGespart", gespartAktuell);
             set("homeGespart", gespartAktuell);
+            set("homeGespartKarte", gespartAktuell);
+            const gespartPlan = document.getElementById("homeGespartPlan");
+            if (gespartPlan) gespartPlan.textContent = sparenPlanSum > 0 ? `von ${dependencies.formatBetragText(sparenPlanSum)} geplant` : "Kein Sparen geplant";
             set("homeBudgetVerfuegbar", verfuegbar);
             set("homeBudgetVerfuegbarDetail", verfuegbar);
 
