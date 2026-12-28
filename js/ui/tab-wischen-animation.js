@@ -34,7 +34,7 @@ Kostentracker.module({
             try { return Array.from(sheet.cssRules || []).map(rule => rule.cssText); }
             catch (_) { return []; }
         });
-        style.textContent = (sheetRules.length ? sheetRules.join('\n') : [...document.querySelectorAll('style')].map(el => el.textContent).join('\n')).replace(/:root\[(data-(?:theme|startseite)="[a-z]+")\]/g, ':host([$1])')
+        style.textContent = (sheetRules.length ? sheetRules.join('\n') : [...document.querySelectorAll('style')].map(el => el.textContent).join('\n')).replace(/:root((?:\[data-(?:theme|startseite)="[a-z]+"\])+)/g, ':host($1)')
             .replace(/:root/g, ':host').replace(/\bbody\b/g, '.tab-slide-content').replace(/\bhtml\b/g, '.tab-slide-content') + `
             :host, :host * { pointer-events:none !important; }
             :host { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",sans-serif; }

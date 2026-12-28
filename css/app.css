@@ -3505,7 +3505,7 @@ body.travel-mode .travel-mode-rate-refresh { width:44px;min-height:44px;padding:
 .settings-subpage .kategorie-abschnitt { margin:22px 2px 8px; color:var(--settings-muted); opacity:1; font-size:11px; font-weight:600; letter-spacing:.08em; }
 
 /* Startseite "Wochenring" (Einstellungen > Design & Gesten). Klassisch blendet die Zusatzteile nur aus. */
-.week-ring, .week-ring-label, .home-gespart-card, #home .calc-row.nur-wochenring { display:none; }
+.week-ring, .week-ring-label, .home-gespart-card, .week-days, .home-tage, #home .calc-row.nur-wochenring { display:none; }
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .calc-row.nur-wochenring { display:flex; }
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) > .container.app-shell { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-items:start; }
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) > .container.app-shell > * { grid-column:1 / -1;order:4; }
@@ -3544,3 +3544,26 @@ body.travel-mode .travel-mode-rate-refresh { width:44px;min-height:44px;padding:
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode) .home-gespart-card .hero-amount { margin:0;font-size:17px; }
 /* Ist etwas aufgeklappt oder gibt es keine Prognose, nutzen die Kacheln die ganze Breite. */
 :root[data-startseite="wochenring"] #home.home-dashboard:not(.travel-mode):has(#freiDetails:not(.hidden), .home-prognose[open], .home-prognose[hidden]) > .container.app-shell > :is(.hero-card,.home-prognose) { grid-column:1 / -1; }
+
+/* Startseite "Wochentage": Balken pro Tag, hell mit blauem Kopf, dunkel schwarz. */
+:root[data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) .home-week-progress-row { display:none; }
+:root[data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) .home-tage { display:block;color:var(--home-muted);font-size:14px;line-height:1.4; }
+:root[data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) .week-days { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px; }
+:root[data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) .week-day { display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:104px;font-size:12px;line-height:1.3; }
+:root[data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) .week-day span { font-size:11px;font-weight:600;white-space:nowrap; }
+:root[data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) .week-day i { width:100%;border-radius:5px;background:rgba(128,128,128,.25); }
+:root[data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) .week-day.hat-ausgaben i { background:var(--primary); }
+:root[data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) .week-day b { color:var(--home-muted);font-weight:400; }
+:root[data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) .week-day.ist-heute b { color:var(--text);font-weight:700; }
+/* Der blaue Kopf liegt hinter den ersten vier Zeilen und wächst mit, wenn die Details offen sind. */
+:root[data-theme="light"][data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) { --primary:#1f4fd8;overflow-x:clip; }
+:root[data-theme="light"][data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) > .container.app-shell { display:grid;grid-template-columns:minmax(0,1fr);position:relative;z-index:0;overflow:visible; }
+:root[data-theme="light"][data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) > .container.app-shell::before { content:"";grid-area:1 / 1 / 5 / 2;z-index:-1;margin:-200px calc(50% - 50vw) -56px;background:#1f4fd8; }
+:root[data-theme="light"][data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) > .container.app-shell > .topbar { grid-area:1 / 1; }
+:root[data-theme="light"][data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) > .container.app-shell > .home-sync-status { grid-area:2 / 1;justify-self:start; }
+:root[data-theme="light"][data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) > .container.app-shell > .travel-mode-toggle { grid-area:3 / 1; }
+:root[data-theme="light"][data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) > .container.app-shell > .hero-card { grid-area:4 / 1; }
+:root[data-theme="light"][data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) :is(.topbar h2,.icon-btn,.home-sync-status,.hero-label,.hero-amount,.home-tage,.link-button) { color:#fff; }
+:root[data-theme="light"][data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) .home-sync-status { opacity:.9; }
+:root[data-theme="light"][data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) .compact-details { color:var(--text); }
+:root[data-theme="light"][data-startseite="wochentage"] #home.home-dashboard:not(.travel-mode) .home-week-panel { box-shadow:0 6px 20px rgba(16,32,63,.12); }

@@ -35,11 +35,12 @@ Kostentracker.module({
 
         // Aufbau der Startseite, unabhängig von hell/dunkel.
         function getStartDesign() {
-            return context.repository.view.Einstellungen?.startseite === "wochenring" ? "wochenring" : "klassisch";
+            const design = context.repository.view.Einstellungen?.startseite;
+            return ["wochenring", "wochentage"].includes(design) ? design : "klassisch";
         }
 
         function setStartDesign(design) {
-            if (!["klassisch", "wochenring"].includes(design)) return;
+            if (!["klassisch", "wochenring", "wochentage"].includes(design)) return;
             context.repository.view.Einstellungen ??= {};
             context.repository.view.Einstellungen.startseite = design;
             if (dependencies.speichern() === false) return;

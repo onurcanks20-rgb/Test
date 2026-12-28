@@ -190,6 +190,22 @@ Kostentracker.module({
             return result;
         }
 
+        // Startseite "Wochentage": ein Balken pro Tag, zusammen genau die Ausgaben dieser Woche.
+        function renderWochentage(montag, wochenStart, wochenEnde, heute) {
+            const host = document.getElementById("homeWeekDays");
+            if (!host) return;
+            const tage = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((name, i) => {
+                const tag = dependencies.addDays(montag, i);
+                const zaehlt = tag >= wochenStart && tag <= wochenEnde && tag <= heute;
+                return { name, summe: zaehlt ? wochenAlltagSumme(tag, tag) : 0, heute: tag.getTime() === heute.getTime() };
+            });
+            const hoechster = Math.max(1, ...tage.map(tag => tag.summe));
+            const euro = summe => Math.round(summe).toLocaleString("de-DE") + " €";
+            host.innerHTML = tage.map(tag => `<div class="week-day${tag.summe > 0 ? " hat-ausgaben" : ""}${tag.heute ? " ist-heute" : ""}">
+                <span>${tag.summe > 0 ? euro(tag.summe) : ""}</span><i style="height:${tag.summe > 0 ? Math.max(6, Math.round(tag.summe / hoechster * 60)) : 4}px"></i><b>${tag.name}</b></div>`).join("");
+            host.setAttribute("aria-label", "Ausgaben pro Tag: " + tage.map(tag => `${tag.name} ${euro(tag.summe)}`).join(", "));
+        }
+
         function renderBudgetUndWochen(zeitraum) {
             const start = dependencies.getStartgehalt(zeitraum);
             const haushalt = dependencies.haushaltImZeitraum(zeitraum.start, zeitraum.ende);
@@ -293,6 +309,10 @@ Kostentracker.module({
                 ring.parentElement.classList.toggle("im-minus", gesamtImMinus || wochenBudgetUebrig < 0);
             }
             if (ringLabel) ringLabel.textContent = gesamtImMinus ? "Im Minus" : wochenBudgetUebrig < 0 ? "Diese Woche drüber" : "Diese Woche noch";
+            renderWochentage(kalenderMontag, wochenStart, wochenEnde, heute);
+            const tageHost = document.getElementById("homeTageBisGehalt");
+            const tageBisGehalt = Math.round((zeitraum.ende - heute) / 86400000) + 1;
+            if (tageHost) tageHost.textContent = tageBisGehalt > 0 ? `noch ${tageBisGehalt} ${tageBisGehalt === 1 ? "Tag" : "Tage"} bis zum Gehalt` : "";
             const weekPreview = document.getElementById("weekPreviewSheet");
             if (weekPreview && !weekPreview.classList.contains("hidden")) openWeekPreview();
 

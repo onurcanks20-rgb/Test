@@ -151,7 +151,7 @@ function initialisiereTestdaten() {
             context.repository.view.Einstellungen = {};
         }
         if (!["dunkel", "hell", "system"].includes(context.repository.view.Einstellungen.designModus)) context.repository.view.Einstellungen.designModus = "system";
-        if (!["klassisch", "wochenring"].includes(context.repository.view.Einstellungen.startseite)) context.repository.view.Einstellungen.startseite = "klassisch";
+        if (!["klassisch", "wochenring", "wochentage"].includes(context.repository.view.Einstellungen.startseite)) context.repository.view.Einstellungen.startseite = "klassisch";
         if (!["aus", "erneut", "ausblenden", "bearbeiten", "verschieben"].includes(context.repository.view.Einstellungen.rechtsSwipeAktion)) context.repository.view.Einstellungen.rechtsSwipeAktion = "aus";
         if (!context.repository.view.Einstellungen.ausgeblendeteEintraege || typeof context.repository.view.Einstellungen.ausgeblendeteEintraege !== "object" || Array.isArray(context.repository.view.Einstellungen.ausgeblendeteEintraege)) {
             context.repository.view.Einstellungen.ausgeblendeteEintraege = {};
