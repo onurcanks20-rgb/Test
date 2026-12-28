@@ -837,5 +837,30 @@ Kostentracker.module({
             dependencies.renderListe();
         }
 
+        // iPhone: Wischen in den Fenstern von unten (Schnelleingabe, "+", Reise-Auswahl) darf die Seite
+        // dahinter nicht mitscrollen. Wie bei den Bearbeiten-Fenstern (kategorien-editor.js): Bewegung abfangen,
+        // außer ein Bereich im Fenster kann in diese Richtung selbst scrollen.
+        function kannSelbstScrollen(knoten, grenze, richtung) {
+            for (let el = knoten; el && el !== grenze; el = el.parentElement) {
+                if (!/(auto|scroll)/.test(getComputedStyle(el).overflowY) || el.scrollHeight <= el.clientHeight + 1) continue;
+                if (richtung > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+                if (richtung < 0 && el.scrollTop > 0) return true;
+            }
+            return false;
+        }
+        for (const sheet of document.querySelectorAll(".sheet-backdrop")) {
+            let letzte = null;
+            sheet.addEventListener("touchstart", e => {
+                letzte = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+            }, { passive: true });
+            sheet.addEventListener("touchmove", e => {
+                if (!letzte || e.touches.length !== 1) return;
+                const finger = e.touches[0], dx = letzte.x - finger.clientX, dy = letzte.y - finger.clientY;
+                letzte = { x: finger.clientX, y: finger.clientY };
+                if (Math.abs(dx) > Math.abs(dy)) return;   // seitlich wischen bleibt erlaubt
+                if (e.cancelable && !kannSelbstScrollen(e.target, sheet, dy)) e.preventDefault();
+            }, { passive: false });
+        }
+
 return { renderHomeQuickFavorites, openHomeQuickFavoritePicker, dismissCategoryAdd, cancelCategoryAdd, refreshReiseQuickAmounts, getQuickAddFavoriten, renderQuickAddMenu, toggleQuickAddSettingsPanel, getQuickAmounts, renderQuickAmountSettings, saveQuickAmounts, renderQuickAddSettings, toggleQuickAddFavorit, moveQuickAddOption, updateMainNavAdd, openAddSheet, closeAddSheet, prepareStartQuickAdd, setQuickAmount, prepareQuickEntryLayout, openStartQuickAdd, closeStartQuickAdd, closeReiseAuswahlSheet, openReiseAuswahlFromHome, closeCategoryAddPanels, toggleCategoryAdd, toggleFreiDetails, getLetzteKategorie, merkeLetzteKategorie, applyLetzteAlltagsKategorie, focusBetragSchnell, setQuickCategory, setReiseKategorie, applyLetzteReiseKategorie, renderQuickAdd, quickAdd, toggleManual, saveQuickAdd };
 });

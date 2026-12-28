@@ -1,6 +1,6 @@
 Kostentracker.module({
   "id":"js/server/haendler.js",
-  "dependencies":["show","speichern","escapeHtml","alltagKategorien"],
+  "dependencies":["show","speichern","escapeHtml","alltagKategorien","openAlltagKategorien"],
   "session":[],"read":["Einstellungen"],"write":["Einstellungen"],"replace":false
 }, (context, dependencies) => {
   'use strict';
@@ -51,7 +51,8 @@ Kostentracker.module({
     editingMerchantKey=null;document.getElementById('merchantRuleName').value='';document.getElementById('merchantRuleArea').value='';updateMerchantRuleCategories();
     document.getElementById('merchantRuleSave').textContent='Zuordnung speichern';
   }
-  function openMerchantSettings() {dependencies.show('settingsMerchantView');resetMerchantRuleForm();merchantRuleStatus('');renderMerchantRules();}
+  function openMerchantSettings() {dependencies.openAlltagKategorien();   // eine Seite "Kategorien & Händler"
+   resetMerchantRuleForm();merchantRuleStatus('');renderMerchantRules();}
   function saveMerchantRule() {
     const oldKey=editingMerchantKey;
     try {rememberMerchantRule(document.getElementById('merchantRuleName').value,document.getElementById('merchantRuleArea').value,document.getElementById('merchantRuleCategory').value);}

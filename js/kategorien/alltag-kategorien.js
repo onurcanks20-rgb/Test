@@ -1,6 +1,6 @@
 Kostentracker.module({
     id: "js/kategorien/alltag-kategorien.js",
-    dependencies: ["alltagCategoryIcon", "escapeHtml", "setQuickCategory", "show", "speichern"],
+    dependencies: ["alltagCategoryIcon", "escapeHtml", "renderMerchantRules", "setQuickCategory", "show", "speichern"],
     session: [],
     read: ["Einstellungen", "Haushalt", "Freizeit", "Geplante Ausgaben"],
     write: ["Einstellungen", "Haushalt", "Freizeit", "Geplante Ausgaben"],
@@ -206,6 +206,7 @@ Kostentracker.module({
     function aktion(funktion) {
         try { funktion(); } catch (fehler) { alert(fehler.message); }
         renderAlltagKategorienSeite();
+        d.renderMerchantRules();   // Händler-Regeln auf derselben Seite ziehen bei Umbenennen/Löschen mit
     }
 
     function renderAlltagKategorienSeite() {
