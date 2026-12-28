@@ -1,9 +1,9 @@
 Kostentracker.module({
     id: "js/kategorien/alltag-kategorien.js",
-    dependencies: ["alltagCategoryIcon", "escapeHtml", "setQuickCategory", "speichern"],
+    dependencies: ["alltagCategoryIcon", "escapeHtml", "setQuickCategory", "show", "speichern"],
     session: [],
-    read: ["Einstellungen"],
-    write: ["Einstellungen"],
+    read: ["Einstellungen", "Haushalt", "Freizeit", "Geplante Ausgaben"],
+    write: ["Einstellungen", "Haushalt", "Freizeit", "Geplante Ausgaben"],
     replace: false
 }, (context, d) => {
     "use strict";
@@ -114,5 +114,165 @@ Kostentracker.module({
         }
     }
 
-    return { alltagKategorien, alltagKategorieHinzufuegen, renderAlltagKategorieGrid, neueAlltagKategorie };
+    // ── Etappe 2: Umbenennen und Löschen ──────────────────────────────────────────
+    const DATEN_SCHLUESSEL = { haushalt: "Haushalt", freizeit: "Freizeit" };   // so heißen die Bereiche in den Daten/Regeln
+
+    // Alle gebuchten Einträge + geplanten Ausgaben eines Bereichs mit genau dieser Kategorie
+    function betroffeneEintraege(schluessel, name) {
+        const treffer = [];
+        for (const liste of Object.values(context.repository.view[DATEN_SCHLUESSEL[schluessel]] || {})) {
+            if (!Array.isArray(liste)) continue;
+            for (const eintrag of liste) if ((eintrag?.kategorie || SONSTIGES) === name) treffer.push(eintrag);
+        }
+        for (const eintrag of context.repository.view["Geplante Ausgaben"] || []) {
+            if (eintrag?.bereich === schluessel && eintrag.kategorie === name) treffer.push(eintrag);
+        }
+        return treffer;
+    }
+
+    // Ändert die Kategorie überall von "alt" auf "neu" (neu = null: Kategorie verschwindet → "Sonstiges").
+    // Merkt sich jede Änderung, damit bei einem Speicherfehler alles zurückgedreht werden kann.
+    function kategorieErsetzen(schluessel, alt, neu) {
+        const einstellungen = context.repository.view.Einstellungen;
+        const ziel = neu ?? SONSTIGES;
+        const rueckgaengig = [];
+        const setze = (objekt, feld, wert) => {
+            rueckgaengig.push([objekt, feld, context.clone(objekt[feld])]);
+            objekt[feld] = wert;
+        };
+
+        const eintraege = betroffeneEintraege(schluessel, alt);
+        for (const eintrag of eintraege) setze(eintrag, "kategorie", ziel);
+
+        const liste = alltagKategorien(schluessel);
+        const neueListe = neu ? liste.map(k => (k === alt ? neu : k)) : liste.filter(k => k !== alt);
+        setze(einstellungen, "alltagKategorien", {
+            haushalt: alltagKategorien("haushalt"), freizeit: alltagKategorien("freizeit"), [schluessel]: neueListe
+        });
+
+        if (einstellungen.letzteKategorien?.[schluessel] === alt) setze(einstellungen.letzteKategorien, schluessel, neu ?? neueListe[0]);
+
+        const regeln = einstellungen.haendlerRegeln;
+        if (Array.isArray(regeln) && regeln.some(r => r?.area === DATEN_SCHLUESSEL[schluessel] && r.category === alt)) {
+            setze(einstellungen, "haendlerRegeln", regeln
+                .filter(r => neu || !(r?.area === DATEN_SCHLUESSEL[schluessel] && r.category === alt))   // Löschen: Regel weg
+                .map(r => ({ ...r, category: r?.area === DATEN_SCHLUESSEL[schluessel] && r.category === alt ? neu : r.category })));
+        }
+
+        const favoriten = einstellungen.startseitenFavoriten, favorit = `${PREFIX[schluessel]}:${alt}`;
+        if (Array.isArray(favoriten) && favoriten.includes(favorit)) {
+            setze(einstellungen, "startseitenFavoriten", neu
+                ? favoriten.map(k => (k === favorit ? `${PREFIX[schluessel]}:${neu}` : k))
+                : favoriten.filter(k => k !== favorit));
+        }
+
+        if (d.speichern() === false) {
+            for (const [objekt, feld, wert] of rueckgaengig.reverse()) objekt[feld] = wert;
+            throw new Error("Die Änderung konnte nicht gespeichert werden. Es wurde nichts geändert.");
+        }
+        return eintraege.length;
+    }
+
+    function pruefeVorhanden(schluessel, name) {
+        if (!schluessel) throw new Error("Unbekannter Bereich.");
+        if (name === SONSTIGES) throw new Error("„Sonstiges“ bleibt immer erhalten.");
+        if (!alltagKategorien(schluessel).includes(name)) throw new Error(`Die Kategorie „${name}“ gibt es nicht.`);
+    }
+
+    function alltagKategorieUmbenennen(bereich, alt, neuerName) {
+        const schluessel = bereichSchluessel(bereich);
+        pruefeVorhanden(schluessel, alt);
+        const neu = nameAufraeumen(neuerName);
+        if (!neu) throw new Error("Bitte einen Namen eingeben.");
+        if (neu.length > MAX_LAENGE) throw new Error(`Der Name darf höchstens ${MAX_LAENGE} Zeichen lang sein.`);
+        if (neu === alt) return 0;
+        // Gleicher Name in anderer Schreibweise ("kleidung" → "Kleidung") ist erlaubt, sonst kein Doppel
+        if (alltagKategorien(schluessel).some(k => k !== alt && gleich(k, neu))) throw new Error(`„${neu}“ gibt es schon.`);
+        return kategorieErsetzen(schluessel, alt, neu);
+    }
+
+    function alltagKategorieLoeschen(bereich, name) {
+        const schluessel = bereichSchluessel(bereich);
+        pruefeVorhanden(schluessel, name);
+        return kategorieErsetzen(schluessel, name, null);
+    }
+
+    // ── Seite "Einstellungen → Kategorien" ──
+    function status(text) {
+        const feld = document.getElementById("alltagKategorienStatus");
+        if (feld) feld.textContent = text;
+    }
+
+    function aktion(funktion) {
+        try { funktion(); } catch (fehler) { alert(fehler.message); }
+        renderAlltagKategorienSeite();
+    }
+
+    function renderAlltagKategorienSeite() {
+        const host = document.getElementById("alltagKategorienListe");
+        if (!host) return;
+        host.replaceChildren();
+        for (const schluessel of ["haushalt", "freizeit"]) {
+            const karte = document.createElement("div");
+            karte.className = "settings-page-card";
+            karte.innerHTML = `<h3>${DATEN_SCHLUESSEL[schluessel]}</h3>`;
+            for (const name of alltagKategorien(schluessel)) {
+                const anzahl = betroffeneEintraege(schluessel, name).length;
+                const zeile = document.createElement("div");
+                zeile.className = "merchant-rule kategorie-zeile";
+                zeile.innerHTML = `<div class="kategorie-name"><span class="kategorie-symbol">${d.alltagCategoryIcon(name)}</span>
+                    <div><strong>${d.escapeHtml(name)}</strong><div class="settings-note">${anzahl} ${anzahl === 1 ? "Eintrag" : "Einträge"}</div></div></div>`;
+                const knoepfe = document.createElement("div");
+                knoepfe.className = "merchant-rule-actions";
+                if (name === SONSTIGES) {
+                    knoepfe.innerHTML = `<span class="settings-note">🔒 bleibt</span>`;
+                } else {
+                    const umbenennen = document.createElement("button");
+                    umbenennen.type = "button"; umbenennen.textContent = "✎";
+                    umbenennen.setAttribute("aria-label", `„${name}“ umbenennen`);
+                    umbenennen.addEventListener("click", () => aktion(() => {
+                        const eingabe = prompt(`Neuer Name für „${name}“`, name);
+                        if (eingabe === null) return;
+                        const geaendert = alltagKategorieUmbenennen(schluessel, name, eingabe);
+                        status(`Umbenannt. ${geaendert} ${geaendert === 1 ? "Eintrag" : "Einträge"} angepasst.`);
+                    }));
+                    const loeschen = document.createElement("button");
+                    loeschen.type = "button"; loeschen.textContent = "×";
+                    loeschen.setAttribute("aria-label", `„${name}“ löschen`);
+                    loeschen.addEventListener("click", () => aktion(() => {
+                        const frage = anzahl
+                            ? `„${name}“ löschen?\n\n${anzahl} ${anzahl === 1 ? "Eintrag wird" : "Einträge werden"} zu „Sonstiges“ verschoben. Das Geld bleibt erhalten.`
+                            : `„${name}“ löschen?`;
+                        if (!confirm(frage)) return;
+                        const verschoben = alltagKategorieLoeschen(schluessel, name);
+                        status(`„${name}“ gelöscht.${verschoben ? ` ${verschoben} nach „Sonstiges“ verschoben.` : ""}`);
+                    }));
+                    knoepfe.append(umbenennen, loeschen);
+                }
+                zeile.append(knoepfe);
+                karte.append(zeile);
+            }
+            const hinzufuegen = document.createElement("button");
+            hinzufuegen.type = "button";
+            hinzufuegen.className = "kategorie-hinzufuegen";
+            hinzufuegen.textContent = "+ Kategorie hinzufügen";
+            hinzufuegen.addEventListener("click", () => aktion(() => {
+                const eingabe = prompt(schluessel === "haushalt" ? "Neue Haushalts-Kategorie" : "Neue Freizeit-Kategorie");
+                if (eingabe === null) return;
+                const ergebnis = alltagKategorieHinzufuegen(schluessel, eingabe);
+                status(ergebnis.neu ? `„${ergebnis.name}“ angelegt.` : `„${ergebnis.name}“ gibt es schon.`);
+            }));
+            karte.append(hinzufuegen);
+            host.append(karte);
+        }
+    }
+
+    function openAlltagKategorien() {
+        d.show("settingsKategorienView");
+        status("");
+        renderAlltagKategorienSeite();
+    }
+
+    return { alltagKategorien, alltagKategorieHinzufuegen, renderAlltagKategorieGrid, neueAlltagKategorie,
+        alltagKategorieUmbenennen, alltagKategorieLoeschen, renderAlltagKategorienSeite, openAlltagKategorien };
 });
