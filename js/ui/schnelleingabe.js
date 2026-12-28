@@ -2,6 +2,7 @@ Kostentracker.module({
   "id": "js/ui/schnelleingabe.js",
   "dependencies": [
     "addKategorie",
+    "renderAlltagKategorieGrid",
     "openAccessibleDialog",
     "closeAccessibleDialog",
     "openEditorLayer",
@@ -217,6 +218,7 @@ Kostentracker.module({
                 if (option) options.set(key,{label,icon,action:option.action});
             }
             for (const {grid, group, label, panel, focus} of areas) {
+                if (grid !== "reise") dependencies.renderAlltagKategorieGrid(grid);   // eigene Kategorien mit anbieten
                 for (const button of document.querySelectorAll(`#${grid}KategorieGrid [data-category]`)) {
                     const category = button.dataset.category;
                     const pickerLabel = grid === "freizeit" && category === "Essen / Trinken" ? "Essen" : category;
@@ -676,8 +678,10 @@ Kostentracker.module({
             const prefix = isHaus ? "haus" : "freizeit";
             const fallback = isHaus ? "Einkauf" : "Essen / Trinken";
             const kat = getLetzteKategorie(bereich, fallback);
+            dependencies.renderAlltagKategorieGrid(bereich);
             const btn = document.querySelector(`#${prefix}KategorieGrid [data-category="${CSS.escape(kat)}"]`)
-                || document.querySelector(`#${prefix}KategorieGrid [data-category="${fallback}"]`);
+                || document.querySelector(`#${prefix}KategorieGrid [data-category="${fallback}"]`)
+                || document.querySelector(`#${prefix}KategorieGrid [data-category]`);
             setQuickCategory(prefix, btn?.dataset.category || fallback, btn, focusBetrag);
         }
 
