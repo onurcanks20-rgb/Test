@@ -3488,3 +3488,7 @@ body.travel-mode .travel-mode-rate-refresh { width:44px;min-height:44px;padding:
 .bot-einstellung button[hidden] { display:none; }
 .bot-chat-griff, .bot-chat-kopf { touch-action:none; user-select:none; -webkit-user-select:none; }
 .bot-chat-griff { box-sizing:content-box; background-clip:content-box; padding:8px 40px 6px; margin:0 auto; }
+/* Knopf "Neue Kategorie" im Haushalt-/Freizeit-Formular: gleiche Größe wie die anderen, nur gestrichelt */
+.quick-category-grid .quick-category-btn.quick-category-neu { background:transparent; border:2px dashed var(--primary); color:var(--primary); box-shadow:none; }
+.quick-category-grid .quick-category-btn.quick-category-neu .alltag-icon { color:var(--primary); }
+:root[data-theme="light"] .quick-booking-sheet .quick-category-btn.quick-category-neu, :root[data-theme="light"] .quick-category-grid .quick-category-btn.quick-category-neu { background:transparent; color:var(--primary); }
