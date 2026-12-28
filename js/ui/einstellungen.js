@@ -33,7 +33,21 @@ Kostentracker.module({
             return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         }
 
+        // Aufbau der Startseite, unabhängig von hell/dunkel.
+        function getStartDesign() {
+            return context.repository.view.Einstellungen?.startseite === "wochenring" ? "wochenring" : "klassisch";
+        }
+
+        function setStartDesign(design) {
+            if (!["klassisch", "wochenring"].includes(design)) return;
+            context.repository.view.Einstellungen ??= {};
+            context.repository.view.Einstellungen.startseite = design;
+            if (dependencies.speichern() === false) return;
+            applyDesignTheme();
+        }
+
         function applyDesignTheme() {
+            document.documentElement.dataset.startseite = getStartDesign();
             const mode = getDesignMode();
             const theme = resolveDesignTheme(mode);
             document.documentElement.dataset.themeMode = mode;
@@ -161,8 +175,9 @@ Kostentracker.module({
                 if (input) input.value = value;
             });
             setActionColorStatus("");
+            const startDesign = getStartDesign();
             document.querySelectorAll(".design-choice").forEach(button => {
-                const active = button.dataset.designMode === mode;
+                const active = button.dataset.startDesign ? button.dataset.startDesign === startDesign : button.dataset.designMode === mode;
                 button.setAttribute("aria-pressed", active ? "true" : "false");
                 const check = button.querySelector(".design-choice-check");
                 if (check) check.textContent = active ? "✓" : "";
@@ -310,5 +325,5 @@ Kostentracker.module({
             }
         });
 
-return { openAccessibleDialog, closeAccessibleDialog, openPageInfo, closePageInfo, getDesignMode, resolveDesignTheme, applyDesignTheme, setDesignMode, normalizeActionColor, getActionColors, applyActionColors, setActionColorStatus, readActionColorInputs, previewCommonActionColor, previewActionColor, saveActionColorsFromInputs, saveCommonActionColor, saveActionColor, resetActionColors, renderDesignSettings, renderDesignMenuStatus, openSettingsBackup };
+return { openAccessibleDialog, closeAccessibleDialog, openPageInfo, closePageInfo, getDesignMode, resolveDesignTheme, applyDesignTheme, setDesignMode, getStartDesign, setStartDesign, normalizeActionColor, getActionColors, applyActionColors, setActionColorStatus, readActionColorInputs, previewCommonActionColor, previewActionColor, saveActionColorsFromInputs, saveCommonActionColor, saveActionColor, resetActionColors, renderDesignSettings, renderDesignMenuStatus, openSettingsBackup };
 });

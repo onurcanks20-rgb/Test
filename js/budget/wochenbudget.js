@@ -281,6 +281,17 @@ Kostentracker.module({
                 progress.classList.toggle("over-budget", wochenBudgetUebrig < 0);
             }
             if (label) label.textContent = progressLabel;
+            // Startseite "Wochenring": gleiche Werte, der Ring zeigt den Rest statt der Ausgaben.
+            const ring = document.getElementById("homeWeekRing");
+            const ringLabel = document.getElementById("homeWeekRingLabel");
+            const restAnteil = !gesamtImMinus && wochenBudgetStart > 0
+                ? Math.min(100, Math.max(0, wochenBudgetUebrig / wochenBudgetStart * 100)) : 0;
+            if (ring) {
+                ring.style.strokeDasharray = `${restAnteil} 100`;
+                ring.style.opacity = restAnteil > 0 ? "1" : "0";
+                ring.parentElement.classList.toggle("im-minus", gesamtImMinus || wochenBudgetUebrig < 0);
+            }
+            if (ringLabel) ringLabel.textContent = gesamtImMinus ? "Im Minus" : wochenBudgetUebrig < 0 ? "Diese Woche drüber" : "Diese Woche noch";
             const weekPreview = document.getElementById("weekPreviewSheet");
             if (weekPreview && !weekPreview.classList.contains("hidden")) openWeekPreview();
 
@@ -294,6 +305,8 @@ Kostentracker.module({
                 const planBetrag = dependencies.parseBetrag(plan.betrag);
                 const anzeigeDatum = planDatum || zeitraum.geplantesGehalt || zeitraum.naechstesGehalt;
                 nextSalary.innerText = `${dependencies.formatDatum(dependencies.isoAusDate(anzeigeDatum))}${planDatum && Number.isFinite(planBetrag) ? ` · ${dependencies.formatBetragText(planBetrag)}` : ""}`;
+                const nextSalaryDetail = document.getElementById("homeNextSalaryDetail");
+                if (nextSalaryDetail) nextSalaryDetail.innerText = nextSalary.innerText;
             }
 
             const periodDates = document.getElementById("homePeriodDates");
