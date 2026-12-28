@@ -94,6 +94,7 @@ Kostentracker.module({
                 "settingsDesignView",
                 "settingsGesturesView",
                 "settingsMerchantView",
+                "settingsKategorienView",
                 "settingsBackupView",
                 "serverSettingsView"
             ];
